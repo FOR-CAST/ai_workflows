@@ -148,6 +148,15 @@ set; `TEST_CORES` may set fewer. Keep a test that reads the limit back (for exam
 runner on a temporary project whose one test records `OMP_THREAD_LIMIT`), so a later edit cannot
 drop it silently.
 
+The new process reads the Renviron files again, after OpenMP and BLAS have read their limits. If
+one of them (`~/.Renviron`, say) sets `OMP_THREAD_LIMIT` above the limit, a runner that simply
+checks again would start another process, and another, until the machine runs out of memory. The
+template runs itself again only once: it marks the new process with `RUN_TESTS_RERUN=true`, and
+that process sets the limits back instead. A test that starts the runner must clear
+`RUN_TESTS_RERUN` (set it to `""`), which it inherits from the runner, or the runner it starts
+skips the step under test. Test this case too: an `R_ENVIRON_USER` file that sets
+`OMP_THREAD_LIMIT=8`, with the runner started without `--vanilla`.
+
 ## Prove the suite is hermetic
 
 Do not assume it. Simulate a clone with nothing but the repository -- on a compute node, or
