@@ -139,6 +139,8 @@ policy_effect <- c(
   publishRequiresApproval = "ask before push, gh, MCP",
   controllerHosts = "no heavy compute on these",
   hostPatterns = "ask before naming a host",
+  forbiddenTerms = "ask before naming other clients",
+  privateTerms = "ask before our names leave the repo",
   longRunPatterns = "what the interlock sees",
   heavyCommands = "what counts as heavy",
   asciiExtensions = "scope of the ASCII guard"

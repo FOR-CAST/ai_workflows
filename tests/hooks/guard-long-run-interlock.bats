@@ -67,6 +67,30 @@ teardown() {
   [ "$(decision)" = deny ]
 }
 
+@test "text that only mentions an install is not an install" {
+  start_fake_run
+  for c in "grep -rn 'renv::install' R/" \
+    "git commit -m 'replace install.packages with renv::install'" \
+    "gh pr create --body 'run renv::restore() first'" \
+    "cat sync-nodes.R"; do
+    bash_hook "$G" "$c"
+    [ "$(decision)" = none ] || { echo "blocked: $c"; return 1; }
+  done
+}
+
+@test "R started any way still gates an install" {
+  start_fake_run
+  for c in "R -e 'renv::install(\"sf\")'" \
+    "$(printf "R --vanilla <<'EOF'\nrenv::restore()\nEOF")" \
+    "echo 'renv::install(\"sf\")' | R --no-save" \
+    "ssh node \"Rscript -e 'renv::restore()'\"" \
+    "./sync-nodes.R" \
+    "Rscript-4.6.1 -e 'renv::install(\"sf\")'"; do
+    bash_hook "$G" "$c"
+    [ "$(decision)" = deny ] || { echo "allowed: $c"; return 1; }
+  done
+}
+
 @test "a live run blocks renv::checkout" {
   start_fake_run
   bash_hook "$G" "Rscript -e 'renv::checkout(date = \"2026-01-01\")'"

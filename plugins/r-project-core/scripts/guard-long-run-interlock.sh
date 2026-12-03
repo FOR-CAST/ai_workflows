@@ -18,6 +18,15 @@ gated='renv::(install|restore|snapshot|rebuild|purge|hydrate|checkout)|install\.
 [[ $cmd =~ $gated ]] || exit 0
 pre="${cmd%%"${BASH_REMATCH[0]}"*}"
 
+# Only a command that runs R can change the library. Text that merely mentions an
+# install -- a grep pattern, a commit message, a PR body -- is not one. R runs as
+# Rscript (any version suffix), as R with an option, CMD or redirected input, or
+# as a gated script invoked by path or at the start of a command.
+q="'"
+runs_r="(^|[[:space:];&|(\"$q])(Rscript[-0-9.]*([[:space:]]|\$)|R[[:space:]]+(-|CMD)|R[[:space:]]*<)"
+runs_r="$runs_r|((^|[;&|])[[:space:]]*|/)(sync-nodes|rebuild_renv|install_landr_profile)\\.R"
+[[ $cmd =~ $runs_r ]] || exit 0
+
 ## FORCAST_LONGRUN_PATTERNS (this session), else longRunPatterns (project policy), else defaults
 patterns="${FORCAST_LONGRUN_PATTERNS:-}"
 [ -z "$patterns" ] && patterns="$(policy_list '.longRunPatterns' | paste -sd'|' -)"
