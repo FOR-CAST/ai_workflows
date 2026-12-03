@@ -45,7 +45,7 @@ file means "no opinion": only the universally-safe guards stay active.
 | `publishRequiresApproval: true` | forces a permission prompt -- even in auto mode -- for `git push`, `gh` writes (pr/issue/release/repo changes, `workflow run`), `gh api` writes including the implicit POST of `-f`/`-F`/`--input` without a method, `gh extension install`, and MCP tools whose names say they write or run code |
 | `controllerHosts` | denies heavy compute when `hostname -s` matches one of these, unless the command is an `ssh` dispatch |
 | `heavyCommands` | overrides what counts as heavy for `controllerHosts` |
-| `hostPatterns` | asks before a machine name reaches a commit message, a PR or issue body, release notes, the staged diff, or a tracked file. Gitignored files and `ssh` destinations are exempt |
+| `hostPatterns` | asks before a machine name reaches a commit message, a PR or issue body, release notes, the staged diff, or a tracked file. Patterns match whole words, and only letters join a word. Gitignored files and `ssh` destinations are exempt |
 | `longRunPatterns` | what the live-run interlock and the SessionStart report look for |
 | `asciiExtensions` | which file types the ASCII guard covers (default `R r qmd Rmd rmd bib`) |
 
@@ -72,9 +72,11 @@ file means "no opinion": only the universally-safe guards stay active.
 6. **`hostPatterns`** -- every machine the user works on, including the controller.
    Set it where infrastructure identity is meant to stay private. Expect prompts if
    a name is also an ordinary word in the domain (a genus, a place, a person); that
-   is the guard working, since only a person can tell those apart. Narrow the
-   pattern (`"nodename\\."`, or the fully qualified name) if the noise outweighs
-   the protection.
+   is the guard working, since only a person can tell those apart; the prompt
+   quotes the matched text so they can. Each pattern matches a whole word, and only
+   letters join a word: a species code built from a genus passes, while `name2` and
+   `name_cores` still match. Narrow the pattern (`"nodename\\."`, or the fully
+   qualified name) if the noise outweighs the protection.
 
 ## Verifying it works
 
