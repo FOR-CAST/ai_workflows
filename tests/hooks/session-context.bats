@@ -34,6 +34,16 @@ teardown() {
   echo "$output" | grep -q "^$FAKE_RUN_PID .*sleep 3002"
 }
 
+@test "does not list a shell wrapper or a read-only tool that names a run" {
+  with_policy '{"longRunPatterns": ["landis_3002"]}'
+  spawn_sleep FAKE_RUN_PID "$BATS_TEST_TMPDIR" 3002 \
+    "/bin/bash -c source $HOME/.claude/shell-snapshots/snapshot-bash-1-x.sh && eval 'landis_3002'"
+  spawn_sleep OTHER_RUN_PID "$BATS_TEST_TMPDIR" 3002 "gh run watch 1 landis_3002"
+  run "$G" </dev/null
+  [ "$status" -eq 0 ]
+  ! echo "$output" | grep -qE "^($FAKE_RUN_PID|$OTHER_RUN_PID) "
+}
+
 @test "labels each run with its project, and in an renv project only its own runs block installs" {
   [ -d /proc ] || skip "needs /proc to tell projects apart"
   with_policy '{"longRunPatterns": ["sleep 3002"]}'
