@@ -23,7 +23,7 @@ n=" $(printf '%s' "$cmd" | tr '\n' ';' | tr -s '[:space:]' ' ') "
 
 ## ---------------------------------------------------------------- installs --
 if [ "$(policy_get '.packageInstall')" = "renv" ]; then
-  if printf '%s' "$n" | grep -Eq 'install\.packages\(|devtools::install(_[a-z]+)?\(|remotes::install_|BiocManager::install\(|pak::(pak|pkg_install|local_install|local_install_deps)\(|Require::(Install|Require)\(|setupProject\('; then
+  if grep -Eq 'install\.packages\(|devtools::install(_[a-z]+)?\(|remotes::install_|BiocManager::install\(|pak::(pak|pkg_install|local_install|local_install_deps)\(|Require::(Install|Require)\(|setupProject\(' <<<"$n"; then
     deny "BLOCKED: this project installs packages through renv only.
 
 Use, in the project session:
@@ -38,7 +38,7 @@ Never install development tools into the project library. For dev dependencies u
 a vanilla session and pak::local_install_dev_deps(), so the project renv library
 stays exactly what the lockfile says it is."
   fi
-  if printf '%s' "$n" | grep -Eq 'renv::snapshot\( *\)'; then
+  if grep -Eq 'renv::snapshot\( *\)' <<<"$n"; then
     deny "BLOCKED: a bare renv::snapshot() rewrites the lockfile from whatever happens
 to be installed right now. It has previously cut a lockfile from 437 entries to 69,
 and it silently drops the GitHub remotes that pinned packages depend on.
@@ -52,24 +52,24 @@ lockfile diff before it is committed."
 fi
 
 ## ------------------------------------------------------------- air format --
-if [ "$(policy_get '.noAirFormat')" = "true" ] && printf '%s' "$n" | grep -Eq ' air +format'; then
+if [ "$(policy_get '.noAirFormat')" = "true" ] && grep -Eq ' air +format' <<<"$n"; then
   deny "BLOCKED: this repo opts out of air formatting (noAirFormat in
 .claude/r-project-policy.json).
 
 Its HEAD is not air-clean, so a reformat buries the real change in hundreds of
 unrelated lines. Match the surrounding style by hand in the lines you touch."
 fi
-printf '%s' "$n" | grep -Eq ' air +format[^;|&]*--exclude' && \
+grep -Eq ' air +format[^;|&]*--exclude' <<<"$n" && \
   deny "BLOCKED: 'air format' has no --exclude flag. Put the exclusion in air.toml under [format] exclude = [...]."
 
 ## ----------------------------------------------------------- publishing ----
 if [ "$(policy_get '.publishRequiresApproval')" = "true" ]; then
   pub=""
-  printf '%s' "$n" | grep -Eq " git +push$B" && pub="git push"
-  printf '%s' "$n" | grep -Eq " gh +(pr|issue) +(create|merge|comment|review|edit|ready|close|reopen|delete|transfer|lock|unlock)$B" && pub="gh publish"
-  printf '%s' "$n" | grep -Eq " gh +(release|repo|gist|label|secret|variable) +(create|edit|delete|upload|fork|rename|archive|set)$B" && pub="gh publish"
-  printf '%s' "$n" | grep -Eq " gh +(workflow +run|run +(rerun|cancel))$B" && pub="gh remote run"
-  printf '%s' "$n" | grep -Eq " gh +extension +(install|upgrade)$B" && pub="gh extension install: third-party code"
+  grep -Eq " git +push$B" <<<"$n" && pub="git push"
+  grep -Eq " gh +(pr|issue) +(create|merge|comment|review|edit|ready|close|reopen|delete|transfer|lock|unlock)$B" <<<"$n" && pub="gh publish"
+  grep -Eq " gh +(release|repo|gist|label|secret|variable) +(create|edit|delete|upload|fork|rename|archive|set)$B" <<<"$n" && pub="gh publish"
+  grep -Eq " gh +(workflow +run|run +(rerun|cancel))$B" <<<"$n" && pub="gh remote run"
+  grep -Eq " gh +extension +(install|upgrade)$B" <<<"$n" && pub="gh extension install: third-party code"
   ## gh api writes: an explicit method other than GET, or request fields with no
   ## method at all -- gh then sends a POST, which is how review replies get posted.
   while IFS= read -r call; do
@@ -77,7 +77,7 @@ if [ "$(policy_get '.publishRequiresApproval')" = "true" ]; then
     method="$(printf '%s' "$call" | grep -Eio '(-X *|--method[ =]+)[a-z]+' | grep -Eio '[a-z]+$' | tail -1 | tr '[:lower:]' '[:upper:]')"
     if [ -n "$method" ]; then
       [ "$method" != GET ] && pub="gh api $method"
-    elif printf '%s' "$call" | grep -Eq ' (-f|-F|--field|--raw-field|--input)( |=|[^ -])'; then
+    elif grep -Eq ' (-f|-F|--field|--raw-field|--input)( |=|[^ -])' <<<"$call"; then
       pub="gh api POST (implied by request fields)"
     fi
   done < <(printf '%s' "$n" | grep -Eo ' gh +api [^;|&]*')
@@ -93,12 +93,12 @@ if [ "${#controllers[@]}" -gt 0 ]; then
   host="$(hostname -s 2>/dev/null || echo unknown)"
   for c in "${controllers[@]}"; do
     [ "$host" != "$c" ] && continue
-    printf '%s' "$n" | grep -Eq '^ *ssh ' && break
+    grep -Eq '^ *ssh ' <<<"$n" && break
     ## a memory-capped scope is the sanctioned way to run something here
-    printf '%s' "$n" | grep -Eq 'systemd-run +--user +--scope[^;|&]*MemoryMax=' && break
+    grep -Eq 'systemd-run +--user +--scope[^;|&]*MemoryMax=' <<<"$n" && break
     heavy="$(policy_list '.heavyCommands' | paste -sd'|' -)"
     [ -z "$heavy" ] && heavy='tar_make\(|quarto +render|quarto_render|rmarkdown::render|devtools::(check|test|install|build)|testthat::test_|R +CMD +(check|build|INSTALL)|rcmdcheck::|renv::(install|restore|rebuild)|pak::|DEoptim|simInitAndSpades|spades\(|docker +run|sf::st_read|st_read\(|fread\(|rasterize\(|download\.file'
-    if printf '%s' "$n" | grep -Eq "$heavy"; then
+    if grep -Eq "$heavy" <<<"$n"; then
       deny "BLOCKED: '$host' is a control node, and this command is heavy compute.
 
 Running builds, renders, simulations or checks here has repeatedly exhausted the
@@ -125,8 +125,8 @@ fi
 
 ## --------------------------------------------------------- R binary pin ----
 rbin="$(policy_get '.rBinary')"
-if [ -n "$rbin" ] && printf '%s' "$n" | grep -Eq '(^| )(Rscript|R) +(-e|--vanilla|--no-init-file|CMD)'; then
-  printf '%s' "$n" | grep -q "$rbin" || \
+if [ -n "$rbin" ] && grep -Eq '(^| )(Rscript|R) +(-e|--vanilla|--no-init-file|CMD)' <<<"$n"; then
+  grep -q "$rbin" <<<"$n" || \
     advise "NOTE: this project pins its R binary to '$rbin' (rBinary in
 .claude/r-project-policy.json). A bare 'Rscript'/'R' call resolves to the version
 manager's default, which is often an older R with a different library, and the

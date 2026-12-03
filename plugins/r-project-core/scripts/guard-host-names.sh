@@ -140,7 +140,7 @@ if [ "$tool" = "Bash" ]; then
   # 1. Message or body text carried on the command line. Read from the FIRST such
   # flag onward, so an `ssh <node> ...` prefix -- a destination, not a published
   # name -- stays out of the comparison, while every later flag stays in.
-  if printf '%s' "$n" | grep -Eq " (git$gopts +(commit|tag|notes)|gh +(pr|issue|release|gist|repo))$B"; then
+  if grep -Eq " (git$gopts +(commit|tag|notes)|gh +(pr|issue|release|gist|repo))$B" <<<"$n"; then
     msg="$(printf '%s' "$n" | awk '{
       i = match($0, /(-m|--message|-F|--file|--body|--body-file|--notes|--notes-file|--title)/)
       if (i > 0) print substr($0, i)
@@ -149,7 +149,7 @@ if [ "$tool" = "Bash" ]; then
       other="$(other_repo "$cdir")"
       # A gh command names its repository with --repo/-R; compare it with origin.
       re_repo="(--repo[=[:space:]]|[[:space:]]-R[[:space:]])[[:space:]]*[\"']?([[:alnum:]_.-]+/[[:alnum:]_.-]+)"
-      if printf '%s' "$n" | grep -Eq " gh +" && [[ $cmd =~ $re_repo ]]; then
+      if grep -Eq " gh +" <<<"$n" && [[ $cmd =~ $re_repo ]]; then
         slug="$(printf '%s' "${BASH_REMATCH[2]%.git}" | tr '[:upper:]' '[:lower:]')"
         mine="$(git -C "$proj" remote get-url origin 2>/dev/null |
           sed -E 's#^.*github\.com[:/]##; s#\.git$##' | tr '[:upper:]' '[:lower:]')"
@@ -175,7 +175,7 @@ ${approve}"
   # 2. What a commit would actually record. Catches content that arrived by any
   # route, including an editor or a file the model never wrote itself. Gitignored
   # files are absent from the staged diff by construction.
-  if printf '%s' "$n" | grep -Eq " git$gopts +commit$B" &&
+  if grep -Eq " git$gopts +commit$B" <<<"$n" &&
     git -C "$cdir" rev-parse --git-dir >/dev/null 2>&1; then
     root="$(git_root "$cdir")"
     other="$(other_repo "$cdir")"
@@ -189,7 +189,7 @@ ${approve}"
         [ -z "$f" ] && continue
         fa="$(git -C "$root" diff --cached -U0 -- "$f" 2>/dev/null |
           grep -E '^\+' | grep -v '^+++' | sed 's/^+//')"
-        if printf '%s\n' "$fa" | grep -Eiq "$word"; then
+        if grep -Eiq "$word" <<<"$fa"; then
           files="${files}  ${f}
 $(context_in "$fa" "$lists")
 "

@@ -53,7 +53,7 @@ fi
 added=""
 while IFS= read -r line; do
   [ -z "$line" ] && continue
-  printf '%s\n' "$olds" | grep -Fxq -- "$line" && continue
+  grep -Fxq -- "$line" <<<"$olds" && continue
   added="${added}  ${line}
 "
 done <<EOF

@@ -18,7 +18,7 @@ changed="$(git -C "$root" status --porcelain -- 'R/*.R' 2>/dev/null | awk '{prin
 roxy=0
 while IFS= read -r f; do
   [ -z "$f" ] && continue
-  if git -C "$root" diff -U0 -- "$f" 2>/dev/null | grep -qE "^[+-][[:space:]]*#'"; then roxy=1; break; fi
+  if grep -qE "^[+-][[:space:]]*#'" < <(git -C "$root" diff -U0 -- "$f" 2>/dev/null); then roxy=1; break; fi
 done <<< "$changed"
 [ "$roxy" -eq 0 ] && exit 0
 

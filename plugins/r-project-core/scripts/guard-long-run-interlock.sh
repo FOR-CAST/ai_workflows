@@ -37,7 +37,7 @@ patterns="${FORCAST_LONGRUN_PATTERNS:-}"
 # way this cannot follow.
 target_dir() {
   local d seg rest t
-  printf '%s' "$cmd" | grep -Eq 'setwd\(|pushd|renv::(load|activate)\(|project[[:space:]]*=|RENV_PROJECT=|R_LIBS' && return 1
+  grep -Eq 'setwd\(|pushd|renv::(load|activate)\(|project[[:space:]]*=|RENV_PROJECT=|R_LIBS' <<<"$cmd" && return 1
   d="$(printf '%s' "$payload" | jq -r '.cwd // empty' 2>/dev/null)"
   [ -n "$d" ] || d="${CLAUDE_PROJECT_DIR:-$PWD}"
   while IFS= read -r seg; do
@@ -74,14 +74,14 @@ target_dir() {
 ##     skips the .Rprofile that activates renv;
 ##   * the command changes directory in a way target_dir cannot follow.
 scope=""
-if printf '%s' "$cmd" | grep -Eq 'renv::(purge|rebuild)|rebuild[[:space:]]*=[[:space:]]*[^F[:space:]]'; then
+if grep -Eq 'renv::(purge|rebuild)|rebuild[[:space:]]*=[[:space:]]*[^F[:space:]]' <<<"$cmd"; then
   why="it changes the shared renv cache, which other projects' libraries link to"
 elif ! dir="$(target_dir)"; then
   why="its target project could not be determined"
 elif root="$(git_root "$dir")" && ! renv_project "$root"; then
   why="$root has no renv library, so installs go to a library other projects share"
-elif printf '%s' "$cmd" | grep -Eq -- '--(vanilla|no-init-file)' &&
-  printf '%s' "$cmd" | grep -Eq -- '(^|[[:space:]])-e[[:space:]]'; then
+elif grep -Eq -- '--(vanilla|no-init-file)' <<<"$cmd" &&
+  grep -Eq -- '(^|[[:space:]])-e[[:space:]]' <<<"$cmd"; then
   why="R starts without the .Rprofile that activates renv"
 else
   scope="$root"
