@@ -53,6 +53,31 @@ teardown() {
   echo "$output" | grep -q 'while a run of THIS project is live'
 }
 
+# path_without <tool>: a PATH holding every command on the current PATH but <tool>.
+path_without() {
+  local bin="$BATS_TEST_TMPDIR/path-without-$1" d f
+  mkdir -p "$bin"
+  local IFS=:
+  for d in $PATH; do
+    for f in "$d"/*; do
+      [ -x "$f" ] && [ "${f##*/}" != "$1" ] && [ ! -e "$bin/${f##*/}" ] && ln -s "$f" "$bin/${f##*/}"
+    done
+  done
+  echo "$bin"
+}
+
+@test "warns when jq is missing, because every guard then allows everything" {
+  run env PATH="$(path_without jq)" "$G" </dev/null
+  [ "$status" -eq 0 ]
+  echo "$output" | grep -q 'jq not found'
+}
+
+@test "no jq warning when jq is installed" {
+  run "$G" </dev/null
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"jq not found"* ]]
+}
+
 @test "states the root-cause rule and names the skill that carries it" {
   run "$G" </dev/null
   [ "$status" -eq 0 ]
