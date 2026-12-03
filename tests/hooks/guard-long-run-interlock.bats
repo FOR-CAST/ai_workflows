@@ -67,6 +67,52 @@ teardown() {
   [ "$(decision)" = deny ]
 }
 
+@test "text that only mentions an install is not an install" {
+  start_fake_run
+  for c in "grep -rn 'renv::install' R/" \
+    "git commit -m 'replace install.packages with renv::install'" \
+    "gh pr create --body 'run renv::restore() first'" \
+    "cat sync-nodes.R"; do
+    bash_hook "$G" "$c"
+    [ "$(decision)" = none ] || { echo "blocked: $c"; return 1; }
+  done
+}
+
+@test "R started any way still gates an install" {
+  start_fake_run
+  for c in "R -e 'renv::install(\"sf\")'" \
+    "$(printf "R --vanilla <<'EOF'\nrenv::restore()\nEOF")" \
+    "echo 'renv::install(\"sf\")' | R --no-save" \
+    "ssh node \"Rscript -e 'renv::restore()'\"" \
+    "./sync-nodes.R" \
+    "Rscript-4.6.1 -e 'renv::install(\"sf\")'"; do
+    bash_hook "$G" "$c"
+    [ "$(decision)" = deny ] || { echo "allowed: $c"; return 1; }
+  done
+}
+
+# Processes whose command line only mentions a run: Claude Code's shell wrapper for
+# a command that names it, and read-only tools given it as an argument.
+@test "a shell wrapper or a read-only tool that names a run does not block" {
+  export FORCAST_LONGRUN_PATTERNS='landis_3001'
+  for a in "/bin/bash -c source $HOME/.claude/shell-snapshots/snapshot-bash-1-x.sh && eval 'grep landis_3001 log'" \
+    "gh run watch 1 --log landis_3001" "/usr/bin/git log --grep landis_3001" \
+    "grep -r landis_3001 ." "rg landis_3001" "tail -f landis_3001.log" \
+    "less landis_3001.log" "ssh node landis_3001"; do
+    spawn_sleep FAKE_RUN_PID "$BATS_TEST_TMPDIR" 3001 "$a"
+    bash_hook "$G" "Rscript -e 'renv::install(\"sf\")'"
+    [ "$(decision)" = none ] || { echo "blocked by: $a"; return 1; }
+    stop_fake_run
+  done
+}
+
+@test "a run whose arguments name a read-only tool still blocks" {
+  export FORCAST_LONGRUN_PATTERNS='landis_3001'
+  spawn_sleep FAKE_RUN_PID "$BATS_TEST_TMPDIR" 3001 "/opt/landis/landis_3001 gh git grep tail ssh"
+  bash_hook "$G" "Rscript -e 'renv::install(\"sf\")'"
+  [ "$(decision)" = deny ]
+}
+
 @test "a live run blocks renv::checkout" {
   start_fake_run
   bash_hook "$G" "Rscript -e 'renv::checkout(date = \"2026-01-01\")'"

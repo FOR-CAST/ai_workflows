@@ -85,6 +85,10 @@ B='([^[:alnum:]_]|$)'
 # list_procs <regex> [user]  ->  "PID ARGS" per matching process.
 # `pgrep -a` is Linux-only (on BSD/macOS -a means "include ancestors" and prints
 # no command line), so collect PIDs with pgrep and read the command line with ps.
+# Left out: processes that only mention a run -- Claude Code's shell wrapper, whose
+# command line holds the whole command it was given, and read-only tools (gh, git,
+# grep, rg, tail, less, ssh) that carry the name as an argument. A run started
+# through either still shows as its own R or model process.
 list_procs() {
   local pids
   if [ -n "${2-}" ]; then
@@ -93,7 +97,11 @@ list_procs() {
     pids="$(pgrep -d, -f "$1" 2>/dev/null)"
   fi
   [ -z "$pids" ] && return 0
-  ps -o pid=,args= -p "$pids" 2>/dev/null | sed 's/^ *//' | grep -v pgrep
+  ps -o pid=,args= -p "$pids" 2>/dev/null | sed 's/^ *//' | awk '
+    /pgrep|shell-snapshots\/snapshot-/ { next }
+    { n = split($2, a, "/") }
+    a[n] ~ /^(gh|git|e?grep|fgrep|ugrep|rg|tail|less|ssh)$/ { next }
+    { print }'
 }
 
 deny() {

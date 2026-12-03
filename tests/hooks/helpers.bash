@@ -36,21 +36,22 @@ tool_payload() {
   jq -nc --arg t "$1" '{hook_event_name: "PreToolUse", tool_name: $t, tool_input: {}}'
 }
 
-# spawn_sleep <var> <dir> <seconds>: start `sleep <seconds>` in <dir> in the
+# spawn_sleep <var> <dir> <seconds> [argv0]: start `sleep <seconds>` in <dir> in the
 # background, store its PID in <var>, and return once the process shows that command
 # line. Until the forked child runs exec, its command line is the test shell's, so a
 # hook's pgrep -f would miss it. The PID is stored first, so teardown can kill it even
-# when the wait fails.
+# when the wait fails. With [argv0], the process shows as "<argv0> <seconds>": a
+# stand-in for another command line.
 spawn_sleep() {
-  local i
+  local i a0="${4:-sleep}"
   mkdir -p "$2"
-  (cd "$2" && exec sleep "$3") &
+  (cd "$2" && exec -a "$a0" sleep "$3") &
   printf -v "$1" '%s' "$!"
   for i in $(seq 50); do
-    ps -o args= -p "${!1}" 2>/dev/null | grep -q "sleep $3" && return 0
+    ps -o args= -p "${!1}" 2>/dev/null | grep -qF -- "$a0 $3" && return 0
     sleep 0.1
   done
-  echo "process ${!1} never showed sleep $3" >&2
+  echo "process ${!1} never showed $a0 $3" >&2
   return 1
 }
 

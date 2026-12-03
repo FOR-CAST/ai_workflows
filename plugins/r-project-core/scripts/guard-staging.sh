@@ -12,10 +12,10 @@ cmd="$(cat | jq -r '.tool_input.command // empty' 2>/dev/null)"
 n=" $(printf '%s' "$cmd" | tr '\n' ';' | tr -s '[:space:]' ' ') "
 
 bad=""
-printf '%s' "$n" | grep -Eq " git +add +((-A|--all)$B|-[a-zA-Z]*A[a-zA-Z]* )" && bad="git add -A"
-printf '%s' "$n" | grep -Eq ' git +add +\.( |$)'                              && bad="git add ."
-printf '%s' "$n" | grep -Eq " git +add +(-u|--update)$B"                      && bad="git add -u"
-printf '%s' "$n" | grep -Eq " git +commit( [^;|&]*)? (-[a-zA-Z]*a[a-zA-Z]*|--all)$B" && bad="git commit -a"
+grep -Eq " git +add +((-A|--all)$B|-[a-zA-Z]*A[a-zA-Z]* )" <<<"$n" && bad="git add -A"
+grep -Eq ' git +add +\.( |$)' <<<"$n" && bad="git add ."
+grep -Eq " git +add +(-u|--update)$B" <<<"$n" && bad="git add -u"
+grep -Eq " git +commit( [^;|&]*)? (-[a-zA-Z]*a[a-zA-Z]*|--all)$B" <<<"$n" && bad="git commit -a"
 [ -z "$bad" ] && exit 0
 
 deny "BLOCKED: '$bad' stages files this session did not touch.

@@ -18,7 +18,7 @@ The scripts run on Linux and on macOS (bash 3.2, BSD userland). Each has tests i
 
 | Script | What it does |
 | --- | --- |
-| `session-context.sh` | Warns when `jq` is missing (every guard then allows everything). Prints host and its role (control vs compute), the loaded project policy, the root-cause rule for fixing defects, long-running processes already on the machine **labelled as not yours**, running containers, detached screens, the git branch, uncommitted changes that predate the session, and any drifted submodule pointers. |
+| `session-context.sh` | Warns when `jq` is missing (every guard then allows everything). Prints host and its role (control vs compute), the loaded project policy, the root-cause rule for fixing defects, long-running processes already on the machine **labelled as not yours** (not shell wrappers or read-only tools that only name a run), running containers, detached screens, the git branch, uncommitted changes that predate the session, and any drifted submodule pointers. |
 
 This exists because three of the most expensive recorded mistakes -- running heavy
 compute on a control node, signalling another project's process, and staging a
@@ -34,8 +34,8 @@ the moment it mattered.
 | `guard-staging.sh` | `git add -A`, `git add .`, `git add -u`, `git commit -a` | multiple sessions share worktrees; sweeping commits have captured unpushed submodule pointers and broken every node in a cluster |
 | `guard-credentials.sh` | a command naming a path that a `Read()` deny rule in your Claude Code settings protects, unless it only lists, checks, sets permissions or copies into the folder or to another machine; a `git add` or `git commit` in the project's repository whose files hold a private key or service-account key | Claude Code applies a `Read()` deny rule to its file tools, the shell readers it recognises and redirections, but not to an `Rscript` or Python process, an unrecognised reader such as `xxd`, or a copy, any of which can put a key in the transcript. A committed key stays readable in every clone |
 | `guard-policy.sh` | *policy-driven*: package installs, `air format`, heavy compute on a control node; **asks you to confirm** publishing; advises on a bare `Rscript` | see below |
-| `guard-host-names.sh` | with `hostPatterns`, **asks you to confirm** a commit message, PR or issue body, release note or staged diff that names one of your machines | a name in a commit is public and permanent, and says nothing about reproducibility. An `ssh` destination is not a published name, so it passes |
-| `guard-long-run-interlock.sh` | package installs (renv, pak, remotes, devtools, Require, `setupProject()`), `renv::checkout()` and node syncs **while a long run of the same project is live**; `renv::purge()`/`rebuild()`, installs into a repo without renv, and commands whose target project is unclear, while a long run of **any** project is live | syncing swaps the R library out from under active workers. A run in another renv project loads its own library, but shares the renv cache that purge and rebuild rewrite |
+| `guard-host-names.sh` | with `hostPatterns` or `forbiddenTerms`, **asks you to confirm** a commit message, PR or issue body, release note or staged diff that names one of your machines or a forbidden term; with `privateTerms`, asks only when this project's own names would reach another repo (a package, a fork, a gh issue or PR elsewhere) | a name in a commit is public and permanent, and says nothing about reproducibility. An `ssh` destination is not a published name, so it passes |
+| `guard-long-run-interlock.sh` | commands that run R (not text that only mentions an install, such as a grep pattern or a commit message) for package installs (renv, pak, remotes, devtools, Require, `setupProject()`), `renv::checkout()` and node syncs **while a long run of the same project is live**; `renv::purge()`/`rebuild()`, installs into a repo without renv, and commands whose target project is unclear, while a long run of **any** project is live. A run is an R or model process: Claude Code's shell wrappers and read-only tools (`gh`, `git`, `grep`, `rg`, `tail`, `less`, `ssh`) whose command line only names one do not count | syncing swaps the R library out from under active workers. A run in another renv project loads its own library, but shares the renv cache that purge and rebuild rewrite |
 | `advise-bash-hygiene.sh` | *(never denies)* notes a leading `cd` (the shell's cwd does not persist between calls) and a long command still on the default 2-minute timeout | ~3,000 cwd resets and 64 timeouts in the record |
 
 ### PreToolUse / MCP tools
@@ -53,13 +53,13 @@ pull request, or an R-session server run code, with no prompt.
 | --- | --- |
 | `guard-generated-files.sh` | hand-edits to `man/*.Rd`, `NAMESPACE`, `renv.lock`, `renv/activate.R`, `_targets/meta/`, and to `README.md`/`*.html` where a `.qmd`/`.Rmd` source sits beside them |
 | `guard-ascii.sh` | non-ASCII in `.R`, `.qmd`, `.Rmd`, `.bib` (or the policy's `asciiExtensions`); reports each character, its code point, the first line it appears on, and the ASCII or LaTeX replacement |
-| `guard-host-names.sh` | *(asks, never denies)* a machine name from `hostPatterns` written into a file git tracks. Gitignored files -- `_hosts.R`, drafts -- and files outside a repository pass untouched |
+| `guard-host-names.sh` | *(asks, never denies)* a machine name from `hostPatterns` or a term from `forbiddenTerms` written into a file git tracks, or a `privateTerms` name written into a tracked file of another repo. Gitignored files -- `_hosts.R`, drafts -- and files outside a repository pass untouched |
 
 ### PostToolUse / Edit, Write
 
 | Script | What it does |
 | --- | --- |
-| `r-format-and-parse.sh` | parse-checks every edited `.R` file and runs `air format` where the project has an `air.toml`; reports back so a syntax error surfaces in the same turn |
+| `r-format-and-parse.sh` | parse-checks every edited `.R` file and runs `air format` where the project has an `air.toml` and no `noAirFormat`, except on a tracked file that was not air-clean at `HEAD`; reports back so a syntax error surfaces in the same turn |
 | `check-citations.sh` | extracts every DOI written, resolves it, and reports **the title it actually resolves to**. A DOI that 404s is flagged as probably fabricated; a DOI resolving to a different paper than claimed is visible in the reported title; new bib entries with no DOI are listed as unverified. Degrades to "could not verify" offline -- it never false-accuses. Also runs by hand on files R generated, which the hook never sees: `check-citations.sh --file citations/r-packages.bib CITATION.cff` exits 1 if a DOI does not resolve |
 
 ## r-package-dev

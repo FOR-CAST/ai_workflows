@@ -116,6 +116,78 @@ EOF
   echo "$output" | grep -q 'R PARSE ERROR'
 }
 
+## A stub air on PATH: spaces out `=` in place, or on stdin with --stdin-file-path.
+fake_air() {
+  mkdir -p "$BATS_TEST_TMPDIR/bin"
+  cat > "$BATS_TEST_TMPDIR/bin/air" <<'EOF'
+#!/usr/bin/env bash
+fmt() { sed -E 's/([^ ])=([^ ])/\1 = \2/g'; }
+[ "$1" = format ] || exit 1
+if [ "$2" = --stdin-file-path ]; then fmt; exit 0; fi
+for f in "${@:2}"; do fmt < "$f" > "$f.tmp" && mv "$f.tmp" "$f"; done
+EOF
+  chmod +x "$BATS_TEST_TMPDIR/bin/air"
+  export PATH="$BATS_TEST_TMPDIR/bin:$PATH"
+}
+
+# air_project [policy-json]: a git repo with an air.toml and one committed file.
+air_project() {
+  with_policy "${1:-{\}}"
+  : > "$CLAUDE_PROJECT_DIR/air.toml"
+  git -C "$CLAUDE_PROJECT_DIR" config user.email t@example.com
+  git -C "$CLAUDE_PROJECT_DIR" config user.name Test
+}
+
+# commit_r <file> <content>: commit an R file in the air project.
+commit_r() {
+  printf '%s\n' "$2" > "$CLAUDE_PROJECT_DIR/$1"
+  git -C "$CLAUDE_PROJECT_DIR" add "$1"
+  git -C "$CLAUDE_PROJECT_DIR" commit -qm "add $1"
+}
+
+format_hook() {
+  hook "$CORE/r-format-and-parse.sh" "$(write_payload "$CLAUDE_PROJECT_DIR/$1" '')"
+}
+
+@test "air formats a new R file in a project with an air.toml" {
+  fake_air
+  air_project
+  printf 'x=1\n' > "$CLAUDE_PROJECT_DIR/new.R"
+  format_hook new.R
+  [ "$status" -eq 2 ]
+  [ "$(cat "$CLAUDE_PROJECT_DIR/new.R")" = 'x = 1' ]
+}
+
+@test "noAirFormat in the project policy stops air" {
+  fake_air
+  air_project '{"noAirFormat": true}'
+  printf 'x=1\n' > "$CLAUDE_PROJECT_DIR/new.R"
+  format_hook new.R
+  [ "$status" -eq 0 ]
+  [ "$(cat "$CLAUDE_PROJECT_DIR/new.R")" = 'x=1' ]
+}
+
+@test "a tracked file that was not air-clean at HEAD is left alone, and Claude is told" {
+  fake_air
+  air_project
+  commit_r old.R 'a=1'
+  printf 'a=1\nb=2\n' > "$CLAUDE_PROJECT_DIR/old.R"
+  format_hook old.R
+  [ "$status" -eq 2 ]
+  [ "$(cat "$CLAUDE_PROJECT_DIR/old.R")" = "$(printf 'a=1\nb=2')" ]
+  echo "$output" | grep -q 'not air-clean'
+}
+
+@test "a tracked file that was air-clean at HEAD is formatted" {
+  fake_air
+  air_project
+  commit_r clean.R 'a = 1'
+  printf 'a = 1\nb=2\n' > "$CLAUDE_PROJECT_DIR/clean.R"
+  format_hook clean.R
+  [ "$status" -eq 2 ]
+  [ "$(cat "$CLAUDE_PROJECT_DIR/clean.R")" = "$(printf 'a = 1\nb = 2')" ]
+}
+
 ## ---------------------------------------------------- rbuildignore-claude --
 
 @test ".claude is added to .Rbuildignore once, beside a DESCRIPTION" {

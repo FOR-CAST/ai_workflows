@@ -65,8 +65,10 @@ real changes in noise. One package's CLAUDE.md states the exception outright:
 The rule that generalises:
 
 - **A repo may opt out.** Check for an opt-out before running air. This plugin's
-  `PostToolUse` hook reads `noAirFormat` from the project policy file (see
-  `project-policy`) and skips formatting when it is set.
+  `PostToolUse` hook reads `noAirFormat` from the nearest project policy file
+  above the edited file (see `project-policy`) and skips formatting when it is set.
+  It also leaves alone a tracked file that was not air-clean at `HEAD`, and says
+  so: match air style by hand in the lines you change.
 - **Where air is allowed, format only what you changed** -- `air format <file>`,
   not `air format .` -- unless the repo is already air-clean.
 - **`air` has no `--exclude` flag.** Use `exclude` in `air.toml`.

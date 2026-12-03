@@ -18,7 +18,7 @@ bg="$(printf '%s' "$payload" | jq -r '.tool_input.run_in_background // false' 2>
 
 notes=""
 
-if printf '%s' "$cmd" | grep -Eq '^[[:space:]]*cd '; then
+if grep -Eq '^[[:space:]]*cd ' <<<"$cmd"; then
   notes="${notes}- This command starts with 'cd'. The working directory does NOT persist to the
   next Bash call, so anything you run afterwards may silently execute elsewhere.
   Prefer absolute paths, 'git -C <dir> ...', 'make -C <dir>', or keep the 'cd' and
@@ -27,7 +27,7 @@ if printf '%s' "$cmd" | grep -Eq '^[[:space:]]*cd '; then
 fi
 
 if [ "$bg" != "true" ] && [ "${tmo:-0}" -lt 600000 ] 2>/dev/null; then
-  if printf '%s' "$cmd" | grep -Eq 'tar_make|tar_destroy|devtools::(check|install)|R CMD check|renv::(restore|install|rebuild)|quarto +render|quarto_render|docker +(build|run)|julia |spades\(|simInitAndSpades'; then
+  if grep -Eq 'tar_make|tar_destroy|devtools::(check|install)|R CMD check|renv::(restore|install|rebuild)|quarto +render|quarto_render|docker +(build|run)|julia |spades\(|simInitAndSpades' <<<"$cmd"; then
     notes="${notes}- This is a long-running command and the Bash timeout is still the default.
   It will be killed mid-run and the failure will look like a crash. Either pass a
   larger 'timeout' (up to 600000 ms) or set run_in_background: true and poll.

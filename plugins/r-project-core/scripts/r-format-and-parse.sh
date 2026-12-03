@@ -38,13 +38,49 @@ if command -v Rscript >/dev/null 2>&1; then
 fi
 
 # --- 2. air format (opt-in per project) ----------------------------------
-if [ -f "$root/air.toml" ] && command -v air >/dev/null 2>&1 && [ "$status" -eq 0 ]; then
-  before="$(cksum < "$f")"
-  air format "$f" >/dev/null 2>&1 || true
-  after="$(cksum < "$f")"
-  if [ "$before" != "$after" ]; then
-    printf 'air reformatted %s to match %s/air.toml. Re-read the file before editing it again.\n' "$f" "$root" >&2
+# Skipped where the nearest project policy sets noAirFormat. Also skipped for a
+# tracked file that was not air-clean at HEAD: formatting it would bury a small
+# edit in a whole-file diff, so Claude is told instead.
+
+# air_allowed: 1 when the nearest .claude/r-project-policy.json above the file
+# sets noAirFormat.
+air_allowed() {
+  local d
+  d="$(dirname "$f")"
+  while [ "$d" != "/" ]; do
+    if [ -f "$d/.claude/r-project-policy.json" ]; then
+      [ "$(jq -r '.noAirFormat // false' "$d/.claude/r-project-policy.json" 2>/dev/null)" != "true" ]
+      return
+    fi
+    d="$(dirname "$d")"
+  done
+  return 0
+}
+
+# was_clean: 0 when the file is untracked, outside git, new since HEAD, or
+# air-clean at HEAD. fsmonitor off: this runs without the user's say-so.
+was_clean() {
+  local d rel
+  d="$(dirname "$f")"
+  rel="$(git -c core.fsmonitor=false -C "$d" ls-files --full-name -- "$(basename "$f")" 2>/dev/null)"
+  [ -z "$rel" ] && return 0
+  git -C "$d" cat-file -e "HEAD:$rel" 2>/dev/null || return 0
+  [ "$(git -C "$d" show "HEAD:$rel" | cksum)" = \
+    "$(git -C "$d" show "HEAD:$rel" | air format --stdin-file-path "$f" 2>/dev/null | cksum)" ]
+}
+
+if [ -f "$root/air.toml" ] && command -v air >/dev/null 2>&1 && [ "$status" -eq 0 ] && air_allowed; then
+  if ! was_clean; then
+    printf 'air left %s unformatted: it was not air-clean at HEAD, so formatting would rewrite the whole file around this edit. Match air style by hand in the lines you changed; reformat the file in its own commit only if asked.\n' "$f" >&2
     status=2
+  else
+    before="$(cksum < "$f")"
+    air format "$f" >/dev/null 2>&1 || true
+    after="$(cksum < "$f")"
+    if [ "$before" != "$after" ]; then
+      printf 'air reformatted %s to match %s/air.toml. Re-read the file before editing it again.\n' "$f" "$root" >&2
+      status=2
+    fi
   fi
 fi
 

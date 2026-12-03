@@ -112,7 +112,7 @@ while IFS= read -r call; do
         has_key < <("${G[@]}" -C "$dir" cat-file -p ":0:$f" 2>/dev/null) && keys="${keys}  $f
 "
       done < <("${G[@]}" -C "$dir" diff --cached --name-only --diff-filter=ACMRT -z 2>/dev/null)
-      if printf '%s ' "$c" | grep -Eq " (-[a-zA-Z]*a[a-zA-Z]*|--all) "; then
+      if grep -Eq " (-[a-zA-Z]*a[a-zA-Z]*|--all) " <<<"$c "; then
         while IFS= read -r -d '' f; do
           [ -f "$dir/$f" ] && has_key <"$dir/$f" && keys="${keys}  $f
 "
@@ -242,7 +242,7 @@ check() {
     hit_rule="$(printf '%s\n' "$m" | head -1 | cut -f2)"
     last="$(printf '%s\n' "$words" | tail -1)"
     onlylast=1
-    printf '%s\n' "$m" | cut -f1 | grep -qvxF -- "$last" && onlylast=0
+    grep -qvxF -- "$last" < <(printf '%s\n' "$m" | cut -f1) && onlylast=0
 
     set -f
     # shellcheck disable=SC2046 # split the segment into words on purpose
@@ -260,13 +260,13 @@ check() {
         mkdir | rmdir | rm | touch | echo | printf | realpath | readlink | dirname | basename)
         hit="" ;;
       find)
-        printf ' %s ' "$*" | grep -Eq ' -(exec|execdir|ok|okdir) ' || hit="" ;;
+        grep -Eq ' -(exec|execdir|ok|okdir) ' <<<" $* " || hit="" ;;
       git)
-        printf ' %s ' "$*" | grep -Eq ' --no-index ' || hit="" ;;
+        grep -Eq ' --no-index ' <<<" $* " || hit="" ;;
       cp | mv | install | ln | rsync | scp)
         ## into the protected folder, or out to another machine with the same layout
         for rest; do :; done
-        { [ "$onlylast" -eq 1 ] || printf '%s' "$rest" | grep -Eq '^[^/~.][^/]*:'; } && hit="" ;;
+        { [ "$onlylast" -eq 1 ] || grep -Eq '^[^/~.][^/]*:' <<<"$rest"; } && hit="" ;;
       ssh)
         ## check the command it runs remotely
         shift

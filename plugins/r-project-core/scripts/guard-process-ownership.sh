@@ -18,15 +18,15 @@ cmd="$(cat | jq -r '.tool_input.command // empty' 2>/dev/null)"
 n=" $(printf '%s' "$cmd" | tr '\n' ';' | tr -s '[:space:]' ' ') "
 
 # Escape hatch: an explicit, deliberate marker.
-printf '%s' "$n" | grep -q 'owner-verified' && exit 0
+grep -q 'owner-verified' <<<"$n" && exit 0
 
 hit=""
-printf '%s' "$n" | grep -Eq " (pkill|killall)$B"                        && hit="pkill/killall"
-printf '%s' "$n" | grep -Eq " kill +(-9|-KILL|-s +(9|KILL))$B"          && hit="kill -9"
+grep -Eq " (pkill|killall)$B" <<<"$n" && hit="pkill/killall"
+grep -Eq " kill +(-9|-KILL|-s +(9|KILL))$B" <<<"$n" && hit="kill -9"
 docker="$(printf '%s' "$n" | grep -Eo " docker +(kill|stop|rm|system +prune)$B" | head -1)"
 [ -n "$docker" ] && hit="$(printf '%s' "$docker" | tr -cs '[:alnum:]' ' ' | sed 's/^ *//; s/ *$//')"
-printf '%s' "$n" | grep -Eq ' screen +-X +-S +[^ ]+ +quit'              && hit="screen quit"
-printf '%s' "$n" | grep -Eq " (systemctl|supervisorctl) +(stop|kill|restart)$B" && hit="service stop"
+grep -Eq ' screen +-X +-S +[^ ]+ +quit' <<<"$n" && hit="screen quit"
+grep -Eq " (systemctl|supervisorctl) +(stop|kill|restart)$B" <<<"$n" && hit="service stop"
 [ -z "$hit" ] && exit 0
 
 deny "BLOCKED: '$hit' can signal a process this session did not start.

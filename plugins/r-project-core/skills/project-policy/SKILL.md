@@ -31,6 +31,8 @@ file means "no opinion": only the universally-safe guards stay active.
   "publishRequiresApproval": true,
   "controllerHosts": ["control-node-name"],
   "hostPatterns": ["control-node-name", "worker-node-name"],
+  "forbiddenTerms": ["other-client-name"],
+  "privateTerms": ["this-project-name", "study-area-name"],
   "longRunPatterns": ["tar_make", "DEoptim", "spades", "landis"],
   "heavyCommands": ["tar_make", "quarto render", "devtools::check", "docker run"],
   "asciiExtensions": ["R", "qmd", "Rmd", "bib"]
@@ -46,6 +48,8 @@ file means "no opinion": only the universally-safe guards stay active.
 | `controllerHosts` | denies heavy compute when `hostname -s` matches one of these, unless the command is an `ssh` dispatch |
 | `heavyCommands` | overrides what counts as heavy for `controllerHosts` |
 | `hostPatterns` | asks before a machine name reaches a commit message, a PR or issue body, release notes, the staged diff, or a tracked file. Patterns match whole words, and only letters join a word. Gitignored files and `ssh` destinations are exempt |
+| `forbiddenTerms` | asks before another client's or a reference project's name reaches a commit message, a PR or issue body, release notes, the staged diff, or a tracked file. Same whole-word matching as `hostPatterns` |
+| `privateTerms` | asks before this project's own names reach another repo: an edit or commit in a package or fork, or a gh issue, PR or release for another repository. Silent inside this project's repo |
 | `longRunPatterns` | what the live-run interlock and the SessionStart report look for |
 | `asciiExtensions` | which file types the ASCII guard covers (default `R r qmd Rmd rmd bib`) |
 
@@ -77,6 +81,12 @@ file means "no opinion": only the universally-safe guards stay active.
    letters join a word: a species code built from a genus passes, while `name2` and
    `name_cores` still match. Narrow the pattern (`"nodename\\."`, or the fully
    qualified name) if the noise outweighs the protection.
+7. **`forbiddenTerms`** -- names this project must never publish: other clients, a
+   reference project. Asked about everywhere, like `hostPatterns`.
+8. **`privateTerms`** -- this project's own names: the project, its study area,
+   internal paths. Fine in its own repo; asked about only when they would reach
+   another repo -- a package or fork edited from this project, or a gh issue, PR or
+   release for another repository. Ask the user for both lists; never guess them.
 
 ## Verifying it works
 
@@ -91,7 +101,8 @@ report which key and why.
 
 ## Do not commit machine-specific values by mistake
 
-`controllerHosts` and `hostPatterns` name real machines. If the repo's convention is that
+`controllerHosts` and `hostPatterns` name real machines, and `forbiddenTerms` names
+other clients. If the repo's convention is that
 infrastructure identity stays out of version control (`_hosts.R` gitignored, and
 comments referring to roles rather than machines), put this file in
 `.claude/settings.local.json` territory instead: add

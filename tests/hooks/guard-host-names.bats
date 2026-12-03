@@ -283,3 +283,67 @@ stage() {
   FORCAST_HOST_PATTERNS='nodethree' bash_hook "$(GUARD)" 'git commit -m "on nodethree"'
   [ "$(decision)" = ask ]
 }
+
+## ------------------------------------------- forbiddenTerms, privateTerms --
+## forbiddenTerms ask everywhere, like hostPatterns. privateTerms are this
+## project's own names: fine in its repo, asked about only where text would reach
+## another repo -- a package or fork beside it, or a gh issue or PR elsewhere.
+
+TERMS='{"hostPatterns": ["nodeone"], "forbiddenTerms": ["otherclient"], "privateTerms": ["ourproject"]}'
+
+# A project with an origin remote, and a separate repo inside it standing in for
+# a package or fork.
+with_terms_project() {
+  with_policy "$TERMS"
+  git -C "$CLAUDE_PROJECT_DIR" config user.email t@example.com
+  git -C "$CLAUDE_PROJECT_DIR" config user.name Test
+  git -C "$CLAUDE_PROJECT_DIR" remote add origin https://github.com/me/ourproject.git
+  printf 'packages/\n' > "$CLAUDE_PROJECT_DIR/.gitignore"
+  printf 'x <- 1\n' > "$CLAUDE_PROJECT_DIR/code.R"
+  git -C "$CLAUDE_PROJECT_DIR" add .gitignore code.R
+  git -C "$CLAUDE_PROJECT_DIR" commit -qm init
+  PKG="$CLAUDE_PROJECT_DIR/packages/pkg"
+  mkdir -p "$PKG"
+  git -C "$PKG" init -q
+  git -C "$PKG" config user.email t@example.com
+  git -C "$PKG" config user.name Test
+}
+
+@test "a forbidden term asks even in the project's own repo" {
+  with_terms_project
+  bash_hook "$(GUARD)" 'git commit -m "method taken from otherclient"'
+  [ "$(decision)" = ask ]
+  [[ "$(reason)" == *otherclient* ]]
+  hook "$(GUARD)" "$(write_payload "$CLAUDE_PROJECT_DIR/code.R" '# as in otherclient')"
+  [ "$(decision)" = ask ]
+}
+
+@test "a private term passes in the project's own repo" {
+  with_terms_project
+  bash_hook "$(GUARD)" 'git commit -m "ourproject: rerun the fits"'
+  [ "$(decision)" = none ]
+  hook "$(GUARD)" "$(write_payload "$CLAUDE_PROJECT_DIR/code.R" '# ourproject study area')"
+  [ "$(decision)" = none ]
+  bash_hook "$(GUARD)" 'gh pr create --repo me/ourproject --body "ourproject fits"'
+  [ "$(decision)" = none ]
+}
+
+@test "a private term asks when it would land in another repo" {
+  with_terms_project
+  hook "$(GUARD)" "$(write_payload "$PKG/R/fit.R" '# tuned for ourproject')"
+  [ "$(decision)" = ask ]
+  [[ "$(reason)" == *ourproject* ]]
+  bash_hook "$(GUARD)" "git -C \"$PKG\" commit -m 'fix for ourproject'"
+  [ "$(decision)" = ask ]
+  bash_hook "$(GUARD)" 'gh issue create --repo someone/pkg --body "seen in ourproject"'
+  [ "$(decision)" = ask ]
+}
+
+@test "a private term in another repo's staged changes asks" {
+  with_terms_project
+  printf '# ourproject\n' > "$PKG/notes.R"
+  git -C "$PKG" add notes.R
+  bash_hook "$(GUARD)" "cd \"$PKG\" && git commit -m 'add notes'"
+  [ "$(decision)" = ask ]
+  [[ "$(reason)" == *notes.R* ]]
+}

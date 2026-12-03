@@ -26,6 +26,6 @@ writes='create|update|delete|remove|trash|merge|push|post|comment|reply|review|s
 
 verb="$(printf '%s\n' "$words" | grep -Ex "$reads|$writes" | head -1)"
 [ -z "$verb" ] && exit 0
-printf '%s' "$verb" | grep -Eqx "$reads" && exit 0
+grep -Eqx "$reads" <<<"$verb" && exit 0
 
 ask_user "Publish check (MCP '$verb'): $tool looks like it writes, publishes or runs code without going through the shell, and this project requires your confirmation first (publishRequiresApproval). Review the call, then approve or deny."
