@@ -28,8 +28,7 @@ teardown() {
 
 @test "lists long-running processes with their command lines" {
   with_policy '{"longRunPatterns": ["sleep 3002"]}'
-  sleep 3002 &
-  FAKE_RUN_PID=$!
+  spawn_sleep FAKE_RUN_PID "$BATS_TEST_TMPDIR" 3002
   run "$G" </dev/null
   [ "$status" -eq 0 ]
   echo "$output" | grep -q "^$FAKE_RUN_PID .*sleep 3002"
@@ -42,10 +41,8 @@ teardown() {
   echo '{}' > "$CLAUDE_PROJECT_DIR/renv.lock"
   : > "$CLAUDE_PROJECT_DIR/renv/activate.R"
   git -C "$BATS_TEST_TMPDIR/other" init -q
-  (cd "$CLAUDE_PROJECT_DIR" && exec sleep 3002) &
-  FAKE_RUN_PID=$!
-  (cd "$BATS_TEST_TMPDIR/other" && exec sleep 3002) &
-  OTHER_RUN_PID=$!
+  spawn_sleep FAKE_RUN_PID "$CLAUDE_PROJECT_DIR" 3002
+  spawn_sleep OTHER_RUN_PID "$BATS_TEST_TMPDIR/other" 3002
   run "$G" </dev/null
   [ "$status" -eq 0 ]
   echo "$output" | grep -q "^$FAKE_RUN_PID .*this project.*sleep 3002"
