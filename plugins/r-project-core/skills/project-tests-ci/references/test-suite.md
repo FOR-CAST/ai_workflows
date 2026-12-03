@@ -9,6 +9,7 @@
 - What is worth testing
 - Prove every test can fail
 - Load-time traps
+- Tests use at most 4 cores
 - Prove the suite is hermetic
 - Pre-commit and pre-push hooks
 
@@ -131,6 +132,30 @@ body.
   `sort(method = "radix")` rather than pinning a CI locale.
 - **Whatever runs when the project loads must work in a clean clone.** A local config file
   that checks for data files when it is sourced breaks the whole test run in CI.
+
+## Tests use at most 4 cores
+
+A test must never take a shared machine. xgboost, data.table, BLAS and other OpenMP code use
+every core unless told otherwise: one tuning test on small made-up data took about 80 of a
+compute node's 96 cores. Project suites and extended tests use at most 4 cores; package tests 2
+(see `r-package-dev:package-conventions`).
+
+R links the OpenMP runtime, which reads `OMP_THREAD_LIMIT` when R starts, so `Sys.setenv()` in a
+test or helper is too late for that R process. The limit has to be in the environment R starts
+with. `assets/run-tests.R` checks for it and, when it is missing, runs itself again in a new R
+process with `OMP_THREAD_LIMIT`, `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS` and `MKL_NUM_THREADS`
+set; `TEST_CORES` may set fewer. Keep a test that reads the limit back (for example, run the
+runner on a temporary project whose one test records `OMP_THREAD_LIMIT`), so a later edit cannot
+drop it silently.
+
+The new process reads the Renviron files again, after OpenMP and BLAS have read their limits. If
+one of them (`~/.Renviron`, say) sets `OMP_THREAD_LIMIT` above the limit, a runner that simply
+checks again would start another process, and another, until the machine runs out of memory. The
+template runs itself again only once: it marks the new process with `RUN_TESTS_RERUN=true`, and
+that process sets the limits back instead. A test that starts the runner must clear
+`RUN_TESTS_RERUN` (set it to `""`), which it inherits from the runner, or the runner it starts
+skips the step under test. Test this case too: an `R_ENVIRON_USER` file that sets
+`OMP_THREAD_LIMIT=8`, with the runner started without `--vanilla`.
 
 ## Prove the suite is hermetic
 
