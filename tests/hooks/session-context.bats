@@ -28,8 +28,7 @@ teardown() {
 
 @test "lists long-running processes with their command lines" {
   with_policy '{"longRunPatterns": ["sleep 3002"]}'
-  sleep 3002 &
-  FAKE_RUN_PID=$!
+  spawn_sleep FAKE_RUN_PID "$BATS_TEST_TMPDIR" 3002
   run "$G" </dev/null
   [ "$status" -eq 0 ]
   echo "$output" | grep -q "^$FAKE_RUN_PID .*sleep 3002"
@@ -42,15 +41,38 @@ teardown() {
   echo '{}' > "$CLAUDE_PROJECT_DIR/renv.lock"
   : > "$CLAUDE_PROJECT_DIR/renv/activate.R"
   git -C "$BATS_TEST_TMPDIR/other" init -q
-  (cd "$CLAUDE_PROJECT_DIR" && exec sleep 3002) &
-  FAKE_RUN_PID=$!
-  (cd "$BATS_TEST_TMPDIR/other" && exec sleep 3002) &
-  OTHER_RUN_PID=$!
+  spawn_sleep FAKE_RUN_PID "$CLAUDE_PROJECT_DIR" 3002
+  spawn_sleep OTHER_RUN_PID "$BATS_TEST_TMPDIR/other" 3002
   run "$G" </dev/null
   [ "$status" -eq 0 ]
   echo "$output" | grep -q "^$FAKE_RUN_PID .*this project.*sleep 3002"
   echo "$output" | grep -q "^$OTHER_RUN_PID .*other: other.*sleep 3002"
   echo "$output" | grep -q 'while a run of THIS project is live'
+}
+
+# path_without <tool>: a PATH holding every command on the current PATH but <tool>.
+path_without() {
+  local bin="$BATS_TEST_TMPDIR/path-without-$1" d f
+  mkdir -p "$bin"
+  local IFS=:
+  for d in $PATH; do
+    for f in "$d"/*; do
+      [ -x "$f" ] && [ "${f##*/}" != "$1" ] && [ ! -e "$bin/${f##*/}" ] && ln -s "$f" "$bin/${f##*/}"
+    done
+  done
+  echo "$bin"
+}
+
+@test "warns when jq is missing, because every guard then allows everything" {
+  run env PATH="$(path_without jq)" "$G" </dev/null
+  [ "$status" -eq 0 ]
+  echo "$output" | grep -q 'jq not found'
+}
+
+@test "no jq warning when jq is installed" {
+  run "$G" </dev/null
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"jq not found"* ]]
 }
 
 @test "states the root-cause rule and names the skill that carries it" {

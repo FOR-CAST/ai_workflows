@@ -17,6 +17,15 @@ echo "## Machine and project state (read before running anything)"
 echo
 echo "Host: ${host}"
 
+# --- jq ---------------------------------------------------------------------
+# The guards read their input and write their decisions with jq. Without it they
+# find nothing to check and allow every call, with no sign that they are off.
+if ! command -v jq >/dev/null 2>&1; then
+  echo
+  echo "**WARNING: jq not found** -- the r-project-core guards (and r-package-dev's) read"
+  echo "their input with jq, so without it they allow everything. Install jq and restart."
+fi
+
 # --- role -------------------------------------------------------------------
 role="unspecified"
 while read -r c; do [ "$c" = "$host" ] && role="CONTROL NODE"; done < <(policy_list '.controllerHosts')

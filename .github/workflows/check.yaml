@@ -55,7 +55,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-15]
+        os: [ubuntu-24.04, ubuntu-26.04, macos-15]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     env:
@@ -79,6 +79,8 @@ jobs:
         run: |
           bash --version | head -1
           jq --version
+          grep --version | head -1
+          sort --version 2>/dev/null | head -1 || echo "sort: no --version"
           shellcheck --version 2>/dev/null | sed -n 2p || echo "shellcheck: not installed (its test is skipped)"
 
       - name: Run hook tests

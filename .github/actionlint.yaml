@@ -1,0 +1,5 @@
+# actionlint 1.7.12 predates GitHub's ubuntu-26.04 runner and flags the label as
+# unknown. Declare it here until a release knows it, then delete this file.
+self-hosted-runner:
+  labels:
+    - ubuntu-26.04

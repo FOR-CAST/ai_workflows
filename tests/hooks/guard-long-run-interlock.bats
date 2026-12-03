@@ -9,19 +9,8 @@ setup() {
 }
 
 # start_fake_run [dir]: a stand-in long run, by default outside the project.
-# Returns once the process shows `sleep 3001`: until the subshell runs exec, its
-# command line is the test shell's, and the hook's pgrep would not see it.
 start_fake_run() {
-  local dir="${1:-$BATS_TEST_TMPDIR}" i
-  mkdir -p "$dir"
-  (cd "$dir" && exec sleep 3001) &
-  FAKE_RUN_PID=$!
-  for i in $(seq 50); do
-    ps -o args= -p "$FAKE_RUN_PID" 2>/dev/null | grep -q 'sleep 3001' && return 0
-    sleep 0.1
-  done
-  echo "fake run $FAKE_RUN_PID never showed sleep 3001" >&2
-  return 1
+  spawn_sleep FAKE_RUN_PID "${1:-$BATS_TEST_TMPDIR}" 3001
 }
 
 stop_fake_run() {
