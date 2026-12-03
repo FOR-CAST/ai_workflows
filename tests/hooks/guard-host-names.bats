@@ -60,6 +60,12 @@ stage() {
   [ "$(decision)" = ask ]
 }
 
+@test "lists a name once whatever its case" {
+  with_host_project
+  bash_hook "$(GUARD)" 'git commit -m "NodeOne, then nodeone again"'
+  [ "$(reason | head -1 | grep -Eio nodeone | wc -l | tr -d ' ')" = 1 ]
+}
+
 @test "passes a clean commit message" {
   with_host_project
   bash_hook "$(GUARD)" 'git commit -m "rerun on a compute node after the oom"'
@@ -70,6 +76,81 @@ stage() {
   with_host_project
   bash_hook "$(GUARD)" 'git commit --message="ran on nodetwo"'
   [ "$(decision)" = ask ]
+}
+
+## ------------------------------------------------------------ whole words --
+## A pattern is a whole word, and only letters join a word: a longer word that
+## contains it -- a species code such as a genus prefix plus an epithet -- is not
+## that machine, but a numbered node or an identifier built on the name is.
+
+@test "passes a longer word that contains a machine name" {
+  with_host_project
+  bash_hook "$(GUARD)" 'git commit -m "add nodeonestro and xnodetwo fixtures"'
+  [ "$(decision)" = none ]
+  hook "$(GUARD)" "$(write_payload "$CLAUDE_PROJECT_DIR/code.R" 'spp <- c("nodeonestro")')"
+  [ "$(decision)" = none ]
+}
+
+@test "asks when digits or underscores bound the name" {
+  with_host_project
+  for t in 'nodeone2:' 'cfg_nodeone_x' 'nodeone_cores <- 8' '12nodetwo'; do
+    hook "$(GUARD)" "$(write_payload "$CLAUDE_PROJECT_DIR/code.R" "# $t")"
+    [ "$(decision)" = ask ] || { echo "missed: $t"; return 1; }
+  done
+}
+
+@test "passes staged content where a machine name is only part of a word" {
+  with_host_project
+  stage fixture.txt 'nodeonestro 0.5 20'
+  bash_hook "$(GUARD)" 'git commit'
+  [ "$(decision)" = none ]
+}
+
+@test "still asks when punctuation bounds the name" {
+  with_host_project
+  for t in 'nodeone.example.org' 'me@nodeone:~/repo' 'nodeone-gpu' '(nodeone)'; do
+    hook "$(GUARD)" "$(write_payload "$CLAUDE_PROJECT_DIR/code.R" "# $t")"
+    [ "$(decision)" = ask ] || { echo "missed: $t"; return 1; }
+  done
+}
+
+@test "lists two names that sit side by side" {
+  with_host_project
+  bash_hook "$(GUARD)" 'git commit -m "nodeone nodetwo"'
+  [[ "$(reason)" == *"nodeone nodetwo"* ]]
+  [[ "$(reason)" == *"machine -- nodeone nodetwo "* ]]
+}
+
+## ---------------------------------------------------------- matched text --
+## The prompt quotes the text around each match, so the person approving can see
+## whether the word is a machine or a species, place or person.
+
+@test "quotes the matched text of a commit message" {
+  with_host_project
+  bash_hook "$(GUARD)" 'git commit -m "rerun on nodeone after the oom"'
+  [[ "$(reason)" == *"rerun on nodeone after the oom"* ]]
+}
+
+@test "quotes the matched line of a staged file" {
+  with_host_project
+  stage notes.R '## ran on nodeone'
+  bash_hook "$(GUARD)" 'git commit'
+  [[ "$(reason)" == *"ran on nodeone"* ]]
+}
+
+@test "quotes the matched line of a file write" {
+  with_host_project
+  hook "$(GUARD)" "$(write_payload "$CLAUDE_PROJECT_DIR/code.R" "$(printf 'x <- 1\nPinus contorta, see nodeone\n')")"
+  [[ "$(reason)" == *"Pinus contorta, see nodeone"* ]]
+  [[ "$(reason)" != *"x <- 1"* ]]
+}
+
+@test "quotes a window around a match deep in a long line" {
+  with_host_project
+  long="$(printf 'a%.0s' $(seq 300)) ran on nodeone today $(printf 'b%.0s' $(seq 300))"
+  hook "$(GUARD)" "$(write_payload "$CLAUDE_PROJECT_DIR/code.R" "$long")"
+  [[ "$(reason)" == *"ran on nodeone today"* ]]
+  [[ "$(reason)" != *"$(printf 'a%.0s' $(seq 100))"* ]]
 }
 
 ## ------------------------------------------------------------- publishing --

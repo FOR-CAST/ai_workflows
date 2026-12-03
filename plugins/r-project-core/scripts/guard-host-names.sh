@@ -31,9 +31,30 @@ alt=""
 for p in $pats; do alt="${alt:+$alt|}$p"; done
 alt="($alt)"
 
-# Which names a piece of text actually mentions, for the prompt the user reads.
+# A pattern matches as a whole word, and only letters join a word: a species code
+# that starts with a genus used as a machine name passes, while `name2`,
+# `name_cores`, `name.domain`, `user@name:` and `name-gpu` all match. Not `\b` or
+# `grep -w`: both count digits and underscore as part of the word.
+nb='[^[:alpha:]]'
+bounded() { printf '(^|%s)(%s)(%s|$)' "$nb" "$1" "$nb"; }
+word="$(bounded "$alt")"
+
+# Which names a piece of text mentions, for the prompt. Each pattern is tested on
+# its own because the boundary consumes a character: one pass with all of them
+# would miss the second of two names separated by a single space.
 names_in() {
-  printf '%s' "$1" | grep -Eio "$alt" 2>/dev/null | sort -u | head -5 | tr '\n' ' '
+  local p
+  for p in $pats; do
+    printf '%s\n' "$1" | grep -Eio "$(bounded "$p")" 2>/dev/null | grep -Eio "$p" 2>/dev/null
+  done | sort -fu | head -5 | tr '\n' ' '
+}
+
+# The text around each match, so the person approving can tell a machine from a
+# species, place or person: up to 3 places, 40 characters either side, so a match
+# deep in a long line still shows.
+context_in() {
+  printf '%s\n' "$1" | grep -Eaio ".{0,40}${word}.{0,40}" 2>/dev/null | head -3 |
+    sed 's/^[[:space:]]*/    > /'
 }
 
 why="Names come from ${FORCAST_HOST_PATTERNS:+FORCAST_HOST_PATTERNS}"
@@ -60,6 +81,8 @@ if [ "$tool" = "Bash" ]; then
       if [ -n "$found" ]; then
         ask_user "ASK: this message names a machine -- ${found}
 
+$(context_in "$msg")
+
 Commit messages, PR and issue bodies, release notes and tag messages are
 published and permanent. Where a command ran is not evidence of anything: the R
 version, the lockfile and the toolchain are what let someone reproduce a result.
@@ -85,9 +108,11 @@ person. ${why}."
         files=""
         while IFS= read -r f; do
           [ -z "$f" ] && continue
-          if git -C "$root" diff --cached -U0 -- "$f" 2>/dev/null |
-             grep -E '^\+' | grep -v '^+++' | grep -Eiq "$alt"; then
+          fa="$(git -C "$root" diff --cached -U0 -- "$f" 2>/dev/null |
+            grep -E '^\+' | grep -v '^+++' | sed 's/^+//')"
+          if printf '%s\n' "$fa" | grep -Eiq "$word"; then
             files="${files}  ${f}
+$(context_in "$fa")
 "
           fi
         done < <(git -C "$root" diff --cached --name-only 2>/dev/null | head -200)
@@ -131,6 +156,8 @@ git -c core.fsmonitor=false -C "$d" check-ignore -q -- "$f" 2>/dev/null && exit 
 ask_user "ASK: this writes a machine name -- ${found} -- into a file git tracks
 
   ${f}
+
+$(context_in "$text")
 
 Tracked files are published. Keep real names in gitignored config (_hosts.R, with
 a _hosts.R.example in the repo), and have code find its role by capability rather
