@@ -87,8 +87,9 @@ Estimate source builds first: `Rscript assets/cold-cache-estimate.R renv.lock no
 
 ## Step 4 -- the first run
 
-1. Trigger the workflow with `workflow_dispatch` on the working branch. **Until it has run,
-   any timing is a guess** -- in one project the quoted times belonged to another job.
+1. Get a first run on the working branch by opening a pull request: `workflow_dispatch`
+   fires only once the workflow file is on the default branch. **Until it has run, any
+   timing is a guess** -- in one project the quoted times belonged to another job.
 2. Record the real cold-cache time; set `timeout-minutes` from it with margin.
 3. Read the restore log for "The dependency tree was repaired", and the template's
    `renv::status()` warning: if they appear, CI is testing versions the lockfile does not

@@ -89,13 +89,23 @@ is generated and which file to edit instead.
 
 ## Structure
 
-- One sentence per line in prose. It makes diffs readable and review specific.
+- One sentence per line in the report source. It makes diffs readable and review
+  specific. (Text for GitHub or email is the opposite -- see `report-writing`.)
 - Chunk options as `#|` pipe comments, not fence-header options.
 - Reference sections and figures **by name**, never by line number.
-- End with `\clearpage`, `# References {.unnumbered}`, and a `::: {#refs} :::` div, so
-  references render on a new page **before** any appendices. Use `\clearpage`, not
-  `\newpage`: it flushes pending floats first, so a figure cannot drift past the
-  references into the appendix. One project enforces this in a test.
+- No raw LaTeX in the body: it breaks HTML and Word output and hides layout in the
+  prose. Use Quarto options, kableExtra, `::: {.landscape}` and shortcodes.
+- End with `{{< pagebreak >}}`, `# References {.unnumbered}`, and a `::: {#refs} :::`
+  div, so references render on a new page **before** any appendices. In PDF the
+  shortcode emits `\newpage{}`, which leaves pending figures queued, so one can drift
+  past the references into an appendix. Copy `assets/clearpage.lua` into the project
+  and register it after Quarto's own filters; it turns that into `\clearpage`, which
+  places them first. One project enforces this ending in a test.
+  ```yaml
+  filters:
+    - path: reports/_filters/clearpage.lua
+      at: post-quarto
+  ```
 - Underscore-prefixed fragments (`reports/_provenance-appendix.qmd`) are includes,
   never rendered standalone; pull them in with
   `{{< include _provenance-appendix.qmd >}}`.
@@ -123,6 +133,35 @@ while (!file.exists(file.path(.root, "renv.lock")) && dirname(.root) != .root) {
 ```
 
 If a number must be hard-coded, mark it `TODO(curate)` and say what would verify it.
+
+**A missing value stops the render.** When a value the report needs is unbuilt,
+failed or stale, stop with an error that names the target. Never print "(not
+available)" or another placeholder: it ships a report with holes nobody notices. The
+exception is the user's to make, one value at a time: while a new report is being
+built and tested, the user may approve a placeholder for a named value when asked.
+Ask; never assume it.
+
+Verdicts in captions and prose ("too severe"), and parameter names and values on a
+figure, are computed from the result shown, and the figure says which parameter set it
+shows. Class labels carry units ("<10 ha", "10-100 ha"), not interval notation.
+
+## PDF traps
+
+`references/pdf-traps.md` lists the Quarto PDF failures that render without an error:
+cross-reference numbering, table captions and longtables, header includes that
+replace rather than add, what `tar_quarto()` does not track, and how to check the
+output (pages as PNG, not the `.tex`). Read it before changing tables, cross-references
+or `_quarto.yml`.
+
+## Figures: local additions to `dataviz`
+
+- **Every map** gets a north arrow pointing to true north, a scale bar, Longitude and
+  Latitude axis titles, and `theme_bw()`
+  (`ggspatial::annotation_north_arrow(which_north = "true")`,
+  `ggspatial::annotation_scale()`).
+- **Save each reference figure as a standalone PNG** beside its data, as well as
+  rendering it in the report, with `ragg` as the device:
+  `ggplot2::ggsave(path, plot, device = ragg::agg_png)`.
 
 ## Mark drafts and AI-assisted content
 

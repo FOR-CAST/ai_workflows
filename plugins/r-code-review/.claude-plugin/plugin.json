@@ -2,7 +2,7 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "r-code-review",
   "displayName": "Research Code Review",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Read-only review subagents for the failure classes that research R code produces instead of errors: spatial correctness, dependency declaration, and failed or suspiciously clean runs. Plus the measure-against-an-independent-reference method these projects use to catch bugs that no test would have caught.",
   "author": {
     "name": "Alex Chubaty",

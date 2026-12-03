@@ -15,7 +15,15 @@ Name the root cause as `file:line` before proposing a fix. If you cannot point a
 line, you have not found it.
 
 Never stack a patch on a patch. A second workaround for one symptom means stop and
-find the cause.
+find the cause. If the same kind of failure comes back after a fix-and-push round, ask
+the user before starting another round.
+
+A side issue or small defect found mid-task goes to the user as a question -- fix now
+or defer -- not as a line in a status update, where it scrolls past.
+
+Before changing, reverting or re-adding code, find the commit that made it so
+(`git log -S '<text>'`, `git blame`) and read why. The line that looks wrong may be the
+fix for an earlier bug, and undoing it brings that bug back.
 
 Before inventing a mechanism, look for the project's existing one -- test helpers,
 conventions, utilities, options. Reaching for a new dependency or a subprocess usually

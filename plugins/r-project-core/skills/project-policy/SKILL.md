@@ -88,6 +88,9 @@ file means "no opinion": only the universally-safe guards stay active.
    another repo -- a package or fork edited from this project, or a gh issue, PR or
    release for another repository. Ask the user for both lists; never guess them.
 
+Each entry in these three lists is an extended regular expression, matched as a whole
+word and without regard to case. An entry may contain spaces (`"Williams Lake"`).
+
 ## Verifying it works
 
 ```sh

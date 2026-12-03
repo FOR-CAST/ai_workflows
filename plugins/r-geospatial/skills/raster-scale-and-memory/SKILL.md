@@ -128,6 +128,19 @@ direction each may push a value -- e.g. roads may only *raise* resistance
 (`pmax`) and only *lower* source weight (`pmin`). Write the rule as a comment; it
 is not recoverable from the code.
 
+## Categories and sampling
+
+- **Read category labels with `terra::levels()`**; never hard-code an integer-to-label
+  map. The attribute table lives in a `.aux.xml` sidecar, so a bare `.tif` copied
+  without it has no categories. Labels are read through the active category, which a
+  write-read round trip can change: read the raw IDs and pick the label column by name.
+- **`%in%` on a SpatRaster reaches terra only when terra is attached.** In package code,
+  use `terra::classify()`.
+- **`terra::spatSample(method = "regular")` over a mask is not stratified.** It lays its
+  lattice over the full extent and drops masked cells, so a zone gets about n times its
+  share of the extent, and a small zone can get none. Sample each zone explicitly and
+  assert the per-zone counts.
+
 ## Test on the quantity that can actually differ
 
 The highest-consequence spatial bug in this corpus made two outputs **numerically

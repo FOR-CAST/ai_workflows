@@ -159,6 +159,19 @@ A changed replicate then invalidates only its own scenario.
 - **`error = "continue"` silently skips branches whose upstream failed.** After any
   big run under it: `tar_meta(fields = "error", complete_only = TRUE)`. Do not
   trust a clean-looking console.
+- **Attributes are not hashed.** `targets` deparses a command without the attributes
+  of objects spliced into it, so a change that lives only in attributes -- class,
+  factor levels, data.table keys -- does not invalidate the target. Where those
+  matter, pass the object as a `format = "file"` target.
+- **`tar_prune()` cannot see reads made with `tar_read_raw()`** or any other read by a
+  string name, and deletes those targets. A wrapper that catches the failure and
+  returns `NULL` then renders empty panels with no error. Check what reads a target
+  before pruning, and back up `_targets/meta` first.
+- **A pattern's parent hash is not a branch hash.** The parent row carries a hash over
+  all its branches; comparing it with one branch's hash looks like non-determinism
+  when nothing changed. Compare branch with branch.
+- **A resume or memo cache must hash the code too.** A fingerprint of the inputs alone
+  keeps serving results from before a fix.
 
 ## Everything passed to a target factory is baked into the command hash
 

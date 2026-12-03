@@ -70,6 +70,58 @@ would **falsify** it, and go and make that observation. If the only evidence for
 diagnosis is that it would explain the symptom, it is a hypothesis, not a finding --
 say so in those words.
 
+Test the cheap version of a hypothesis first: a small case that could falsify it in
+minutes. A reproduction must make the same call the real code makes, with the same
+arguments and inputs; a simplified one tests something else. Before a PR, check the
+fix on production-like inputs and worker counts, and put those numbers in the PR.
+
+## Absence needs a search that could have found it
+
+"There is no X" is a claim, and the search behind it must be able to find X:
+
+- `grep` in an agent's shell can be an alias or function (ugrep can be configured to
+  skip gitignored files). Check with `type grep`, or call `/usr/bin/grep`.
+- `find` does not descend into symlinked directories without `-L`.
+- Output cut by `head` hides matches past the cut.
+- `pgrep -f` matches any process whose command line holds the pattern, including the
+  shell running the check.
+- Read the file on disk, not the copy from earlier in the session; it may have changed.
+
+Before warning that one project, node or session will interfere with another, check
+the configuration that would make it real: a shared library, cache, home directory or
+mount.
+
+## Warnings are findings
+
+Read the function before dismissing a library warning. ggplot's "Removed N rows" means
+data are missing from the figure: treat it as an error. Code that meets a missing
+input stops with an error; a warning scrolls past.
+
+## Ecological claims need literature or data
+
+An idealised model test shows the model's mechanics, not how the system behaves. Report
+it as mechanics ("in this two-cohort test ..."), say what it leaves out (regeneration,
+dispersal, disturbance), and support ecological conclusions with peer-reviewed sources
+or data. Validate a landscape fire model against regional fire-regime statistics, never
+fire by fire. Set validation thresholds from data, and before calling a trend a defect,
+check it is not the spin-up period the analysis already excludes.
+
+## Stochastic comparisons
+
+- Common random numbers cancel noise in the difference between two parameter points,
+  not in their levels: a root or crossing point still carries the full noise.
+- Pair runs only within one build of the inputs. A shared seed across a rebuild
+  compares different landscapes.
+- Validate on fresh seeds. A validation that reuses the selection's seeds reproduces
+  the winner exactly and is not independent.
+- Before declaring one point better, bootstrap the paired difference and report its
+  interval, and how many replicates would resolve it.
+- Before quoting a share, use the denominator of the expression it will be compared
+  with. Say "SE of what": a replicate SD and the SE of the mean differ by sqrt(n).
+- An objective component that is exactly zero, or constant, across a whole search is a
+  dead code path until shown otherwise. Check each parameter's rank correlation with the
+  total loss: near zero for a parameter that should matter is the signal.
+
 ## Pin the number in a test
 
 Where the quantity is computable in closed form, build a synthetic case and assert

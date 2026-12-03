@@ -127,3 +127,20 @@ warnings elsewhere in the chain still surface. Never wrap a whole pipeline in it
 The same principle applies to any reprojection: **crop in the source CRS first,
 then reproject.** A helper that reprojected a country-wide layer before cropping
 took >50 minutes where crop-then-project took ~1.4 seconds.
+
+## A successful read can be partial
+
+- Compare a shapefile's `.dbf` record count with its `.shp` shape count: dBASE stops at
+  2 GiB, and the read still succeeds.
+- After extracting an archive, compare the extracted sizes with the archive's listing;
+  some archive tools mis-size members of 2 GiB or more.
+- Treat GDAL read warnings (`fread ... failed`, read-offset errors) as errors.
+- Ask data providers for GeoPackage or file geodatabase rather than shapefile.
+
+## After a GDAL, GEOS or PROJ upgrade
+
+Packages linked against them (sf, terra, lwgeom, exactextractr) need reinstalling from
+source on that machine, once no run is live. sf's warning about different compile-time
+and run-time GEOS versions is the sign. Where several projects share one renv cache, a
+same-version rebuild replaces the cache entry in place and can break another project's
+running job: schedule it across the projects rather than rebuilding for one alone.

@@ -103,6 +103,25 @@ If it is not yours, report it and stop. Scope any cleanup to your own project's
 containers by name or pool id. The `SessionStart` hook lists what was already
 running when your session began, precisely so you can tell the difference.
 
+## Before a multi-day run
+
+Review it with the user before launch, not after:
+
+- **Package and image updates first.** `renv::update(check = TRUE)` lists what is
+  available. Apply updates in groups, lowest impact first, with `lock = TRUE`, and keep
+  packages at one vintage. An update mid-run is not possible, and one after the run
+  means running it again.
+- **Inputs, known defects and the figures the run must feed.** A defect already known
+  to invalidate the results is fixed first; a figure that needs an output nobody saved
+  means another run.
+- **Verify the launch in a fresh session**, so it does not depend on state left in
+  the current one.
+- **One commit everywhere.** The launching checkout's HEAD, the control node's `main`
+  and `origin/main` must be the same commit, or the results cannot be traced to one.
+
+When a run finishes, stop and report, with the current node load. Do not launch the
+next heavy stage unasked.
+
 ## Launching a long run
 
 ```sh
@@ -124,6 +143,22 @@ The wrapper frames the run so the log is self-describing:
 
 Use `screen` only when you need to attach interactively, and launch the screen
 itself through `systemd-run --user` if the run must survive memory pressure.
+
+**Put a multi-day run's controller on the compute node that hosts its workers**
+(`ssh <node> 'cd <project> && systemd-run --user ...'` -- `ssh host cmd` starts in
+`$HOME`). A controller unit on the control node dies with it: an OOM reboot there once
+ended two searches while their remote workers kept running with nothing to collect
+their results. Status and stop commands can still be sent from the control node.
+Never wrap a long remote run in a client-side `timeout ssh`: the timeout kills the
+remote work and can orphan a launcher that holds a lock.
+
+**Read a live log on the host that writes it.** `tail -F`, inotify and grep from
+another host over NFS see stale content; a run has been judged stalled that way.
+
+**Never edit a shell script bash is running.** bash reads a script as it goes, from a
+byte offset, so an edit in place runs whatever text lands at that offset. Stage the
+change under a new name. To recover from an edit, restore the original byte for byte
+and confirm with a checksum.
 
 **Rename the log with a failure suffix when a run dies** -- it makes the failure
 mode greppable months later: `.died_79of80`, `.oom-9gib`, `.gen5_prereboot`.
@@ -182,6 +217,12 @@ Three constraints worth automating into a `sync-nodes.R`:
 - **Check version *and* commit.** A node reporting the right package version can
   still be on a different commit; compare the recorded SHA against the lockfile, not
   just the version string.
+- **Check what is installed, not the sync summary.** A restore has reported success
+  while the old version stayed linked. Read the library itself: `readlink -f` of the
+  package's entry, or the `RemoteSha` in its installed `DESCRIPTION`. Watch for
+  "package 'NULL'" in the output.
+- **A restore can follow a package's `Remotes:` over the lockfile's pins**, as seen in
+  one project; `RENV_CONFIG_INSTALL_REMOTES=false` stops it.
 
 **Never sync or install while a run of the same project is live** -- it swaps the
 library out from under the active workers, and a lazy-load failure surfaces hours into
@@ -210,6 +251,17 @@ data directories are shared network mounts. Two consequences:
 
 ## Sizing parallel workers
 
+- **Never `parallel::detectCores()`.** It counts every core on the machine and ignores
+  cgroup and scheduler limits and other users. Use
+  `parallelly::availableCores(constraints = "connections", omit = N)`, which honours
+  those limits and stays under the ~125 connections R can open.
+- **Give explicit parallelism inside a module or package function a core-cap
+  parameter** tied to the pipeline's per-worker budget, so it cannot multiply under the
+  pipeline's own branching. Cap a request above the limit; do not just warn.
+- **Size concurrent work from measured peak memory** of one task, within the share of
+  node RAM agreed for shared nodes. Judge headroom from non-reclaimable memory (anon,
+  kernel and shmem in the cgroup's `memory.stat`), not `MemoryCurrent`, which page cache
+  inflates.
 - **Memory settings are per process.** A `terra` memory fraction applies to each
   worker, so N workers can collectively exceed RAM. Cap it at
   `memfrac * node_RAM / n_workers`.
@@ -226,3 +278,19 @@ report-render stage whose workers each needed 75-130 GB fanned out across them.
 Worker caps must be sized to the heaviest stage that will use the pool, and a node
 running one project's long calibration must be kept out of every other project's
 pool. Check what is already running before launching, and say what you found.
+
+## Scheduler clusters (SLURM and similar)
+
+- **Run the project's own software stack.** Setup and job scripts restore the
+  project's renv library from `renv.lock`, never install their own package versions,
+  and load the system stack (standard environment, R, GDAL, GEOS, PROJ) by full version
+  from one shared file, so every part of the project runs on the same versions.
+- **Check storage before writing.** Setup scripts confirm the large-storage links
+  resolve, and refuse to run under a small home directory.
+- **Run in scratch, archive to project storage.** Tape-backed project storage must not
+  hold churning files: when a run finishes, archive it there as a tarball.
+- **Heavy steps go through the pipeline** (for `{targets}`, `crew.cluster`), never as
+  hand-run scripts, so their outputs are tracked.
+- **Cancelling a `crew.cluster` controller leaves its worker array queued.** List your
+  jobs by name and cancel the `crew-worker-*` jobs too.
+- SLURM reads `--mem=4G` as 4096 MiB.

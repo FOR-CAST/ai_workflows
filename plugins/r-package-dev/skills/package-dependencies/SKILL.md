@@ -106,6 +106,16 @@ a dependency on another package's internals -- prefer asking upstream to export 
 - **Justify every new dependency.** Stated in several packages. A one-line reason in
   the commit body is enough; "it was convenient" is not.
 
+## Never port GPL code into a permissively licensed package
+
+Do not port, transcribe or closely adapt code from a GPL package into an Apache- or
+MIT-licensed one, even when the user co-wrote the original. Write the replacement from
+the behaviour the caller relies on, in your own structure and names. The GPL package
+may serve as an outside reference in a scratch script: pin its outputs as literal
+expected values in the tests, and never keep it in `Suggests:` for an equivalence test.
+Never describe shipped code as a "port of" or "adapted from" a GPL package. Code that
+broke this rule once had to be squashed and force-pushed off a public branch.
+
 ## Drift happens on the remote too
 
 A branch pin can go stale without any local change -- one pinned `@development`

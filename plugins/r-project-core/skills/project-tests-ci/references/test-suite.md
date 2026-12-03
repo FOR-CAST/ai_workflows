@@ -116,6 +116,18 @@ Turn each hard-won gotcha into a regression test -- the ones recorded in project
 
 When you fix a bug, add the case that pins it.
 
+Four habits that keep a passing suite meaningful:
+
+- Each file runs alone and in any order: no test relies on an object, option or file
+  another test left behind.
+- Fixtures come from the project's own writer -- the function that makes the real
+  file -- at realistic scale. A hand-made two-row table misses what breaks with real
+  column types or a million rows.
+- Test a plot through `ggplot2::ggplot_build()` (its layers, data and scales), and look
+  at the rendered PNG once: a plot that builds can still be empty.
+- A scanner or checker gets a case it must flag. Prove it can find something before
+  trusting a clean result.
+
 ## Prove every test can fail
 
 For each test file, temporarily break the rule it guards and confirm the test fails, then

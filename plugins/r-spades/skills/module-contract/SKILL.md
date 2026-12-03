@@ -72,6 +72,18 @@ reqdPkgs = list(
 )
 ```
 
+**A module never calls `Require()`, `library()`, `require()` or
+`attachNamespace()`.** SpaDES installs and attaches what `reqdPkgs` lists; a
+`Require()` inside a module installs packages mid-run, outside `reqdPkgs` and the
+lockfile. So `reqdPkgs` lists every package the module calls, including ones used only
+as `pkg::fun()`, and keeps listing one even when another listed package depends on it.
+Off-CRAN entries need their remote spec. A package used only after
+`requireNamespace()`, with a fallback, is optional and is not listed. Calls to other
+packages are `pkg::`-qualified.
+
+When a module starts using a new feature of a companion package, raise that package's
+floor in `reqdPkgs` in the same change, and bump the module version.
+
 Two failure classes come from this one field:
 
 **1. Never fetch a module at run time.** A module that nests another via
@@ -103,6 +115,28 @@ packages with `renv::dependencies()`, so it never sees a module's `reqdPkgs`. Pa
 `pkgs =` explicitly -- the pipeline's packages plus
 `workflowtools::get_module_packages()` -- and check the result as
 `citation-integrity` in `r-project-core` describes.
+
+## Writing and changing modules
+
+- **A new module starts from `SpaDES.core::newModule()`**, the current template, with
+  tests and CI -- never by copying an older module. Replace the template's stub tests
+  with real ones.
+- **Edit autonomy scales with how widely a module is used.** Edit a project-owned
+  module freely, one used by a single other project with care, and ask before editing a
+  module other projects use. To change a shared module's behaviour for one project, add
+  an opt-in parameter so the default stays as it was. Prefer pre-processing its inputs,
+  setting options or fixing the package over gutting its calls into shared packages.
+- **A fix to a forked module goes upstream as a PR**
+  (`r-package-dev:package-change-workflow` has the route); the fork picks it up at the
+  next sync. Before pulling upstream changes
+  into a fork, review the merged and open PRs, flag changed options and defaults, check
+  `reqdPkgs` changes, and ask about each, saying whether it is worth the rerun it forces.
+- **Move logic into a package.** Whole functions, not fragments, move from module code
+  into a package with tests and CI; runtime assertions become tests. Do not keep
+  substantive code in `eval = FALSE` chunks, which never run and rot.
+- **No `future` clusters inside an event.** Each future serialises the call stack,
+  including source references and the simulation object -- gigabytes per task. Use
+  `parallel::clusterApplyLB()` with detached functions, and pass file paths.
 
 ## Set `loadOrder` explicitly
 

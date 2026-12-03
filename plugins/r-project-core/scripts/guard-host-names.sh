@@ -12,6 +12,8 @@
 #                   config (a _hosts.R and its shipped .example).
 #                   FORCAST_HOST_PATTERNS (space-separated) overrides this list for
 #                   one session.
+#   An entry in the policy file may contain spaces ("Williams Lake"): the lists are
+#   kept one entry per line, so an entry is never split into words.
 #   forbiddenTerms  names this project must never publish, anywhere: another
 #                   client, a reference project.
 #   privateTerms    this project's own names: the project, its study area, internal
@@ -30,10 +32,12 @@ set -f # the lists hold regex fragments: never expand them as file globs
 payload="$(cat)"
 [ -z "$payload" ] && exit 0
 
-hosts="${FORCAST_HOST_PATTERNS:-}"
-[ -z "$hosts" ] && hosts="$(policy_list '.hostPatterns' | tr '\n' ' ')"
-forbidden="$(policy_list '.forbiddenTerms' | tr '\n' ' ')"
-private="$(policy_list '.privateTerms' | tr '\n' ' ')"
+nl='
+'
+hosts="$(printf '%s' "${FORCAST_HOST_PATTERNS:-}" | tr -s '[:space:]' '\n')"
+[ -z "$hosts" ] && hosts="$(policy_list '.hostPatterns')"
+forbidden="$(policy_list '.forbiddenTerms')"
+private="$(policy_list '.privateTerms')"
 [ -z "$(printf '%s' "$hosts$forbidden$private" | tr -d '[:space:]')" ] && exit 0
 
 # A pattern matches as a whole word, and only letters join a word: a species code
@@ -43,7 +47,7 @@ private="$(policy_list '.privateTerms' | tr '\n' ' ')"
 nb='[^[:alpha:]]'
 bounded() { printf '(^|%s)(%s)(%s|$)' "$nb" "$1" "$nb"; }
 alt_of() {
-  local p a=""
+  local p a="" IFS="$nl"
   for p in $1; do a="${a:+$a|}$p"; done
   printf '%s' "$a"
 }
@@ -52,7 +56,7 @@ alt_of() {
 # pattern is tested on its own because the boundary consumes a character: one pass
 # with all of them would miss the second of two names separated by a single space.
 names_in() {
-  local p
+  local p IFS="$nl"
   for p in $2; do
     printf '%s\n' "$1" | grep -Eio "$(bounded "$p")" 2>/dev/null | grep -Eio "$p" 2>/dev/null
   done | sort -fu | head -5 | tr '\n' ' '
@@ -81,7 +85,7 @@ other_repo() {
 }
 
 # lists_for <other>: the lists that apply where the text lands.
-lists_for() { printf '%s %s %s' "$hosts" "$forbidden" "${1:+$private}"; }
+lists_for() { printf '%s\n%s\n%s' "$hosts" "$forbidden" "${1:+$private}"; }
 
 # scan <text> <other>: sets fh, ff, fp -- the host, forbidden and private names found.
 scan() {

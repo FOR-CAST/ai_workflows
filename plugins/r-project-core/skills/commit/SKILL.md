@@ -3,7 +3,7 @@ name: commit
 description: Write a succinct commit -- Conventional Commits with a scope, an imperative subject under about 70 characters, and a body of one to three lines saying why; long forensics go to the pull request body, NEWS.md or the project's CLAUDE.md instead. Stages named paths only, checks submodule pointers against the remote, and appends the Co-Authored-By trailer. Also covers pull request descriptions.
 argument-hint: "[optional: what changed, or paths to stage]"
 disable-model-invocation: true
-allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git add:*), Bash(git commit:*), Bash(git submodule status:*), Bash(git -C:*), Bash(git ls-files:*), Read, Grep
+allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git add:*), Bash(git apply:*), Bash(git commit:*), Bash(git submodule status:*), Bash(git -C:*), Bash(git ls-files:*), Read, Grep
 ---
 
 # Commit messages
@@ -30,6 +30,24 @@ git add R/targets_fire.R params/fire/severity.csv
 
 `git commit -a` sweeps in unrelated churn -- `renv.lock`, `_targets` metadata,
 `.Rproj.user`, regenerated `man/*.Rd`. A `PreToolUse` hook in this plugin flags it.
+
+In a worktree other sessions share, the index is shared too:
+
+- Check `git diff --cached` first. When the files you commit hold only your changes,
+  `git commit --only -- <paths>` commits just those paths, so another session's staged
+  files stay out.
+- When a file also holds another session's edits, `--only` would commit the whole
+  file. Stage only your hunks instead -- write your part of `git diff <file>` to a
+  patch and `git apply --cached` it -- check that `git diff --cached` shows only your
+  changes, and commit with a plain `git commit`.
+- Name commits by SHA, not `HEAD~N`: another session may commit in between. Before a
+  reset, rebase or amend, check that every commit in `<target>..HEAD` is yours
+  (`git log --format='%h %an %s' <target>..HEAD`).
+- Push an approved commit by SHA (`git push origin <sha>:<branch>`), so a later commit
+  by someone else does not go with it.
+
+A formatting-only change (air, whitespace, reflow) goes in its own commit, made on the
+pristine file before the substantive edit, so the substantive diff stays readable.
 
 ## 2. If a submodule pointer is staged, verify it exists on the remote
 
@@ -105,7 +123,7 @@ Where the long version belongs instead:
 
 | Material | Goes in |
 | --- | --- |
-| measurements, falsified hypotheses, dead ends | the pull request body, or a `_tmp_<slug>.md` for review |
+| measurements, falsified hypotheses, dead ends | the pull request body, or a `_tmp/<slug>.md` for review |
 | user-visible behaviour change | `NEWS.md` (packages) |
 | a change to numbers a report states | one line in the commit saying results change, with the accounting in the README's corrections section |
 | a process lesson | the project's `CLAUDE.md`, where it will actually be read again |
@@ -118,6 +136,13 @@ That last part is the most useful section in the record and the easiest to omit.
 
 Use the repository's PR template where one exists, and answer its checklist honestly
 -- annotate a box that does not apply with the reason rather than ticking it.
+
+The testing section must stay true after merge: link each CI run or check it cites,
+and give anything not run its own "Not run: <what>, because <why>" line.
+
+For an issue or PR on someone else's repository, `r-reporting:report-writing` has the
+extra rules: plain summary first, a reprex that shows the problem and confirms the fix,
+and approval of each one before it is posted.
 
 ## 5. Trailer
 
@@ -137,9 +162,17 @@ Do **not** add a `Generated with Claude Code` footer; there are zero in the corp
   roxygen changed.
 - **Pipeline / analysis projects**: `NEWS.md` is typically **not** maintained --
   check before adding an entry.
-- `[skip-ci]` in the subject skips CI where CI exists.
-- These repos commit directly to a long-lived branch; there is no PR or squash
-  workflow. Do not open a PR unless asked.
+- `[skip ci]` (also `[ci skip]`, `[no ci]`) anywhere in the message of the pushed
+  commit, or of a pull request's HEAD commit, skips GitHub workflows triggered by
+  `push` or `pull_request`. `[skip-ci]` skips nothing.
+- Your own repos: commit to the branch the project uses. Repos owned by others: a
+  feature branch and a PR against their `development` branch, or their default branch
+  if there is none (`r-package-dev:package-change-workflow`). Either way, fold your own
+  unpushed fixups into the commit they fix before pushing.
+
+Never turn off commit signing or any other git behaviour the user configured:
+no `-c commit.gpgsign=false`, no `--no-verify`. If signing or a hook fails, report it
+and let the user decide.
 
 ## 7. Do not push
 
