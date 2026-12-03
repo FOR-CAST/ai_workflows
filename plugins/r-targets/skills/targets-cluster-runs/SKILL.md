@@ -17,16 +17,37 @@ memory pressure, never signalling what you did not start, syncing nodes -- are i
 
 ## What is light, and what is not
 
-Light enough for a control node: `tar_progress()`, `tar_manifest()`, `tar_meta()`,
-`tar_outdated()`, `tar_validate()`, and `tar_read()` of small objects.
+Light enough for a control node: `tar_progress()`, `tar_meta()`, and `tar_read()` of
+small objects. They read the store and nothing else.
+
+Heavy on a large pipeline: anything that sources the pipeline definition --
+`tar_manifest()`, `tar_outdated()`, `tar_validate()`, `tar_visnetwork()`. Each sources
+all of `R/` and loads the packages it uses, and `tar_outdated()` also hashes file
+targets, which on network storage can take minutes and gigabytes. If one of these
+takes more than a few seconds, run it on a compute node.
 
 Heavy: `tar_make()` on anything real, including `tar_make(callr_function = NULL)` on
 a single real target.
 
 ## Launching
 
+**Check for a live run, read the result, then launch.** The store lock
+(`_targets/meta/process`) records a PID with no host name, so a run on another host
+holding it looks like no run at all. Run each store from one host only, and before any
+`tar_make()` on a shared store:
+
 ```sh
-pgrep -af "tar_make"                  ## preflight: is a run already live?
+cat _targets/meta/process                         ## the recorded PID
+ssh <node> ps -o pid,etime,args -p <pid>          ## on every node that runs this store
+Rscript-4.6.1 -e 'targets::tar_progress()'        ## anything dispatched or started?
+```
+
+`pgrep tar_make` is not enough: it misses the callr child that does the work, and a
+`pgrep` that found nothing has had a live run declared finished.
+
+Then launch:
+
+```sh
 systemd-run --user --unit=<name> --collect \
   --working-directory="$PWD" bash _tmp/run_<name>.sh
 ```
@@ -43,8 +64,15 @@ optimiser and container load.
 
 **One store cannot host two concurrent `tar_make()` calls.** On NFS, a *refused*
 second `tar_make()` still compacts and replaces `_targets/meta/meta` before refusing,
-orphaning the running pipeline's open handle. Check for a live run and launch in a
-single command, never as two steps someone else can interleave.
+orphaning the running pipeline's open handle. Two sessions driving one store is the
+same risk: one session owns the store, and others ask it before launching.
+
+**Before a rerun, know what it deletes.** A step that empties an output directory --
+a simulation runner, a rebuild of an upstream target -- unlinks whatever it holds. List
+the outdated set (on a compute node) and the directories those steps clear, then move
+irreplaceable outputs aside or ask; a "seconds-long" rebuild once deleted days of run
+outputs. Archive the previous run's outputs before relaunching it, and snapshot the
+store before a what-if run on a shared pipeline, restoring it afterwards.
 
 ## Stopping -- order matters
 

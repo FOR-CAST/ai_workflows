@@ -97,16 +97,20 @@ Development notes accumulate under a **single** heading:
 ## Bug fixes
 ```
 
-Keep bumping the `Version` in `DESCRIPTION` on every change -- that part is right --
-but never add a heading per bump (`# <pkg> 1.2.0.9027`). File the bullet in the
-matching subsection of the development section instead, adding the subsection if it
-is missing.
+Keep bumping the `Version` in `DESCRIPTION` on every change, with
+`usethis::use_version("dev")` -- that part is right -- but never add a heading per
+bump (`# <pkg> 1.2.0.9027`). File the bullet in the matching subsection of the
+development section instead, adding the subsection if it is missing.
 
 At release, `usethis::use_version()` retitles exactly **one** heading:
 `# <pkg> (development version)` becomes `# <pkg> 1.2.1`. A numbered development
 heading survives that retitle untouched and is left sitting *above* the release
 heading, so the shipped `NEWS.md` advertises versions that were never released and
 their bullets fall outside the section for the version that actually shipped.
+
+`main` carries only release versions, never `x.y.z.9xxx`: projects install from it.
+`package-change-workflow` Stage 4 has the sequence -- `use_version("patch")` on
+`development`, merge after green CI, then `use_dev_version()` on `development`.
 
 Before adding an entry, look at what is already there:
 
@@ -138,6 +142,15 @@ before concluding there is none.
 
 Where a package documents a parallelism setting for its suite, honour it -- some
 must run with `TESTTHAT_PARALLEL=false`.
+
+A passing suite means something only when:
+
+- each file runs alone and in any order -- no test relies on an object, option or
+  file another test left behind;
+- fixtures come from the package's own writer at realistic scale, not a hand-made
+  two-row table;
+- a plot is tested through `ggplot2::ggplot_build()` and its PNG looked at once;
+- a scanner or checker has a case it must flag, so a clean result is evidence.
 
 ## Tests use at most 2 cores
 

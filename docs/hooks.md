@@ -8,6 +8,10 @@ All hooks here are written to **fail open**: an error inside a hook never blocks
 your work. Every blocking hook names the safe alternative in its message, so a
 block redirects rather than stalls.
 
+When a hook blocks a command, Claude should not reach the same effect another way --
+a different tool, a script, a reworded command. It reports the block, says why it looks
+wrong if it does, and hands the user the exact command to run or approve.
+
 The scripts run on Linux and on macOS (bash 3.2, BSD userland). Each has tests in
 [`tests/hooks/`](../tests/hooks), which CI runs on both; see
 [maintaining.md](maintaining.md).

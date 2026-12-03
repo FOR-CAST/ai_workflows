@@ -125,3 +125,15 @@ list.files(dir, pattern = "\\.shp$", recursive = TRUE)  ## correct
 A non-recursive listing dropped nested shapefiles and the loss was
 *"indistinguishable from a legitimate 'doesn't intersect the study area' drop, with
 no warning."* Count what you found and assert it is what you expected.
+
+## Calls that return a plausible wrong answer
+
+- **`sf::st_crop()` crops to the clipper's bounding box**; `sf::st_intersection()` and
+  `terra::crop()` clip to its geometry. Choose deliberately.
+- **`terra::project()` drops points it cannot project** while `nrow()` stays the same.
+  Compare `nrow(terra::crds(v))` before and after.
+- Read a SpatVector field with `v$field`, not `v[[field]]`.
+- `tidyterra::bind_spat_rows()` on parts that are all empty replaces the schema. Drop
+  empty parts first.
+- `format()` keeps 7 significant digits, which truncates coordinates written into GDAL
+  option strings. Use `sprintf("%.6f", x)`.

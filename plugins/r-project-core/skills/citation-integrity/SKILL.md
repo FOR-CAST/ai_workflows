@@ -133,6 +133,22 @@ recorded as unavailable.
 If you cannot answer 1-3 affirmatively, do not write the entry. Say what is
 missing and ask.
 
+Where to check, and what counts:
+
+- **Verify DOIs against Crossref.** Check the user's local paper library before
+  fetching. When Crossref lacks a field, a publisher page blocks automated access, or
+  only the abstract is readable, ask the user -- batched, naming the DOI and the field
+  -- to check it in their browser or to supply the PDF. Never take a field from a
+  citing paper's reference list or an aggregator.
+- **Verification confirms the entry identifies the work.** Flag a real conflict (year,
+  authors, publisher, a dead DOI); leave interchangeable variants alone, such as a
+  suburb versus its metro area as the place of publication.
+- **Cite the package that implements a method**, not only the wrapper that calls it.
+- **Independent means independent.** A report built from the model's own outputs is a
+  prior result, not support for the model. Two sources are not corroboration when one
+  was derived from the other. "Published" means peer-reviewed: label a GitHub parameter
+  set, an unpublished report or a personal communication as what it is.
+
 ## Where verified sources are kept
 
 `reports/citations/` holds `references.bib` (literature, hand-curated),

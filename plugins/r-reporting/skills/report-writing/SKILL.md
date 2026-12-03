@@ -95,7 +95,14 @@ first sentence says what the figure shows, not what it is a plot of.
 - **One term per concept, used consistently.** Do not alternate between synonyms,
   and keep similar-sounding processes clearly distinct -- a "fire calibration" and a
   "vegetation growth calibration" are different things and must never blur.
-- **Short sentences, active voice.** Put one sentence per line in the source file.
+- **Short sentences, active voice.** In a report source (`.qmd`, `.Rmd`), put one
+  sentence per line. Text for GitHub issues, pull requests and comments, or for email,
+  takes one line per paragraph: GitHub shows every line break in that text, so
+  sentence-per-line splits each paragraph apart.
+- **Verbs with one meaning.** "Drop", "clear", "pull", "strip" and "cut" can each mean
+  opposite things ("drop X" has been read as both "remove X" and "put X in"). Say
+  "remove", "delete", "add" or "download". Write references so they cannot be
+  misread: "PR 20", not "#20" beside a numbered list.
 - **Numbers carry units and honest precision.** Round to what the data supports, and
   state uncertainty once, quantified where possible, rather than hedging every
   sentence.
@@ -112,6 +119,31 @@ first sentence says what the figure shows, not what it is a plot of.
   sense, and "landscape" may be the literal study unit. Pick another word otherwise.
 - **Paragraphs for reasoning, tables for comparisons, bullets only for genuinely
   list-like items.** A report made entirely of bullet points reads as notes.
+
+## 4a. Describe the current state
+
+A plan, report, PR body or message describes the current state, with no decision
+history, withdrawn claims or "we first thought". Rewrite it when the state changes;
+the history stays in the working log (`r-project-core:design-log`).
+
+- **A design or methods report is in the present tense.** It says how the model
+  works: no "what it does now" versus "what it will do", and no "currently" or
+  "placeholder" asides -- an open decision already says that part is in development.
+  Name the work and the responsible person's initials beside it, not "<organisation>
+  does X". User guides and run instructions are the exception: they describe the
+  repository as it is.
+- **When real values replace a placeholder, present the new values with their
+  evidence.** That the placeholder was wrong is the premise of the work, not a
+  finding: no before/after figures or prose arguing against it. Label the placeholder
+  by where it came from ("copied from species X"), never as "current" or
+  "baseline".
+- **When a value changes or a claim is withdrawn,** search the reports, code comments
+  and docs for the old value and for everything derived from it -- ratios, totals,
+  sentences that depend on it -- and update them in the same change.
+- **An ecological conclusion cites literature or data.** An idealised model test is
+  not evidence for how the system behaves (`r-code-review:verification-method`).
+- **A status report starts with the real local date and time** (from `date`, with the
+  time zone), so a reader returning after hours can judge how current it is.
 
 ## 5. Avoid machine-written phrasing
 
@@ -152,7 +184,24 @@ request bodies, issue comments, READMEs, and replies in the session.
 The test for each sentence: would a careful human expert in this field have written
 it? If a sentence could be deleted without the reader losing anything, delete it.
 
-## 6. Revision pass
+## 6. Issues and pull requests for another repository
+
+An issue or PR on someone else's repository is read by a maintainer who knows the code
+but not the project:
+
+- **Plain summary first:** what goes wrong, for whom, in one or two sentences.
+- **A minimal reprex** that clearly shows the problem and confirms the proposed fix,
+  with verbatim output, folded in `<details>`. It must run against the newest code on
+  the default branch, not an installed release.
+- **For a PR, a test that fails on the base branch** and passes with the change.
+- **Scoped to that repository.** Leave out the project, its study area, its machines
+  and internal paths; describe the consumer generically ("a downstream calibration").
+- **Cross-repository references** as `Owner/Repo#N`, and links to code at a full
+  commit SHA, so they still point at the same lines later.
+- **Approved one at a time.** Draft each to `_tmp/<slug>.md` and get the user's
+  go-ahead before posting it.
+
+## 7. Revision pass
 
 When asked to review existing reports for readability, check in this order:
 

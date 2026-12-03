@@ -71,6 +71,8 @@ The rule that generalises:
   so: match air style by hand in the lines you change.
 - **Where air is allowed, format only what you changed** -- `air format <file>`,
   not `air format .` -- unless the repo is already air-clean.
+- **A formatting-only change goes in its own commit**, made on the pristine file
+  before the substantive edit, so the substantive diff stays readable.
 - **`air` has no `--exclude` flag.** Use `exclude` in `air.toml`.
 
 `air` does not reflow comment or roxygen prose, so long comment lines are normal

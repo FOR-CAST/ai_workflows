@@ -36,29 +36,38 @@ git -C "$P" rev-parse --short HEAD origin/development origin/main
 
 Then answer each of these:
 
-1. **Is a `development` branch present?** Most packages here have `development`
+1. **Who owns the repository?** If another group owns it, or it is a fork
+   (`gh repo view <owner>/<pkg> --json owner,parent`), never push to its
+   `development`: branch from an up-to-date `development` (`fix/<slug>`), push the
+   branch, and open a PR against the owner's `development` -- the `parent` repo for a
+   fork. Merge only on the user's go-ahead. A fix made only in a fork is lost at the
+   next sync and never reaches the other projects that use the package, so it goes
+   upstream; fix the fork as well when both are in use. Before syncing a fork with
+   upstream, review the upstream PRs merged since the last sync and those still open,
+   and ask about each one that changes a default.
+2. **Is a `development` branch present?** Most packages here have `development`
    and `main`; some have only `main`. If there is no `development` branch, stop and
    ask whether to create one from `main` or to work on `main` directly. Do not
    decide this silently.
-2. **Which branch is checked out?** A submodule is usually on a *detached HEAD*
+3. **Which branch is checked out?** A submodule is usually on a *detached HEAD*
    after `git submodule update`. That is not the same as being on `development`.
    Before switching, check the detached HEAD carries no commits of its own:
    ```sh
    git -C "$P" log --oneline origin/development..HEAD   # must be empty
    ```
-3. **Is the working tree clean?** Uncommitted changes in a package directory may
+4. **Is the working tree clean?** Uncommitted changes in a package directory may
    belong to another session or to the user. Do not switch branches over them,
    stash them, or discard them -- ask.
-4. **Is local `development` behind `origin/development`?** Collaborators push to
+5. **Is local `development` behind `origin/development`?** Collaborators push to
    these packages. Fast-forward only:
    ```sh
    git -C "$P" switch development
    git -C "$P" merge --ff-only origin/development
    ```
    If it will not fast-forward, local and remote have diverged -- stop and report.
-5. **Is local `development` ahead of the remote with commits you did not make?**
+6. **Is local `development` ahead of the remote with commits you did not make?**
    Unpushed commits in a shared worktree may be another session's. Ask.
-6. **For a submodule: where does the project's pointer sit?** Compare it with
+7. **For a submodule: where does the project's pointer sit?** Compare it with
    `origin/main` and with the `RemoteSha` recorded for the package in the project's
    `renv.lock`:
    ```sh
@@ -103,10 +112,12 @@ missing, install them into the user library from that vanilla session with
 Honour package-specific settings (some suites need `TESTTHAT_PARALLEL=false`; some
 packages forbid `air format .`). See `package-conventions`.
 
-Before leaving this stage: version bumped, a `NEWS.md` bullet added for any
-user-visible change, and `devtools::document()` run, with the regenerated `man/` and
-`NAMESPACE` in the same commit as the code that changed them. Only churn from a
-roxygen2 version change gets a commit of its own -- see `package-conventions`.
+Before leaving this stage: version bumped to the next development version
+(`usethis::use_version("dev")`, never a hand edit of `Version:`), a `NEWS.md` bullet
+added for any user-visible change, and `devtools::document()` run, with the
+regenerated `man/` and `NAMESPACE` in the same commit as the code that changed them.
+Only churn from a roxygen2 version change gets a commit of its own -- see
+`package-conventions`.
 
 The bullet goes under the existing `# <pkg> (development version)` heading, in the
 matching subsection -- never under a new heading for the bumped version, which
@@ -115,6 +126,11 @@ release retitling would leave stranded above the release. See `package-conventio
 **Checkpoint A -- ask to push.** Show the commits (`git -C "$P" log --oneline
 origin/development..development`), the local test and check results, and the
 version. Ask for approval to push `development`.
+
+Package repos are public. Before asking, read the commits, `NEWS.md`, roxygen, test
+fixtures and any PR text for project, study-area and machine names and internal
+paths, and describe the consumer generically ("a downstream calibration"). A PR body
+is not in git, so check it separately.
 
 ## Stage 3 -- Push and monitor CI
 
@@ -126,16 +142,28 @@ gh run list --repo <owner>/<pkg> --commit "$sha" \
 ```
 
 Wait for **every** workflow triggered by that commit, not just the first one that
-reports. Use `gh run watch <id> --exit-status` as a background command and wait for
-it to finish. Do not poll in a sleep loop.
+reports. Use `gh run watch <id> --exit-status --interval 60` as a background command
+and wait for it to finish; the default 3-second poll has used up the API quota. Do not
+poll in a sleep loop.
+
+A non-zero exit from the watch is not a CI result: the watch itself can fail. Read the
+run with `gh run view <id> --json conclusion,jobs` before acting on it. If GitHub
+answers with a 5xx error, wait 5-10 minutes and try again.
 
 - **Any failure:** read the log (`gh run view <id> --log-failed`), fix on
   `development`, test locally again, and return to Checkpoint A. Never merge a red
   or partially-finished run.
 - **No workflows ran:** CI cannot be called clean. Say so and ask how to proceed.
-- **A job was skipped** (e.g. `[skip-ci]`): that is not a pass. Report it.
+- **A job was skipped** (e.g. `[skip ci]` in the commit message): that is not a pass.
+  Report it.
 
 ## Stage 4 -- Merge to main (only on clean CI)
+
+**`main` carries only release versions.** Projects install from `main`, so its
+version must name a real release, never `x.y.z.9xxx`. Before asking to merge, on
+`development`: `usethis::use_version("patch")` (or `"minor"`), which also retitles the
+`NEWS.md` development heading; commit, push with approval, and wait for green CI on
+that commit.
 
 **Checkpoint B -- ask to merge and install.** Report the CI result per workflow
 with run links. Ask for approval to merge `development` into `main`, push `main`,
@@ -150,7 +178,8 @@ git -C "$P" push origin main
 ```
 
 Prefer a fast-forward. Where `main` carries commits `development` lacks, a merge
-commit is the house convention -- no pull request unless the repo uses them.
+commit is the house convention -- no pull request unless the repo uses them, or a
+ruleset blocks a direct push to `main`.
 
 Then bring `development` level with `main`, so the next change starts from the
 released state and the two branches do not drift:
@@ -159,6 +188,11 @@ released state and the two branches do not drift:
 git -C "$P" switch development
 git -C "$P" merge --ff-only origin/main && git -C "$P" push origin development
 ```
+
+Then return `development` to a development version: `usethis::use_dev_version()`,
+committed with `[skip ci]` in the message, and pushed. For later development bumps use
+`usethis::use_version("dev")`: `use_dev_version()` does nothing once the version
+already has a development component.
 
 If `main` has a CI workflow of its own, confirm it passes on the merge commit
 before installing.
@@ -200,7 +234,15 @@ jq -r '.Packages["<pkg>"] | "\(.Version) \(.Source) \(.RemoteRef) \(.RemoteSha)"
 git -C "$P" rev-parse origin/main
 ```
 
-The `RemoteSha` must equal `origin/main`. Then move the submodule pointer to that
+The `RemoteSha` must equal `origin/main`.
+
+Then diff the whole lockfile, not just this package's record: an install with
+`lock = TRUE` resolves dependencies to their newest versions and can add packages or
+rewrite another record's `Repository`. Undo every change nobody asked for by
+reinstalling the old version (`<pkg>@<old version>`) or with `renv::record()`, never by
+hand-editing the lockfile, and diff again until only the intended package changed.
+
+Move the submodule pointer to that
 same commit, so the pointer and the lockfile agree:
 
 ```sh
@@ -241,6 +283,8 @@ Checkpoint B prompt when a node sync is expected to follow.
 
 Consolidated, so they can be batched into one prompt at the next checkpoint:
 
+- the repository belongs to someone else (the PR route), or a fork sync would
+  change a default;
 - no `development` branch;
 - a dirty working tree, or unpushed commits you did not make;
 - `development` has diverged from `origin/development`;
