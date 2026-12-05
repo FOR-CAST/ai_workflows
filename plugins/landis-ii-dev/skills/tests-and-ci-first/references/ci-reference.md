@@ -7,11 +7,12 @@ with the path it goes to. Change the lines marked `EDIT`; leave the rest.
 | --- | --- |
 | `.github/workflows/ci.yml` | Builds on Linux and runs the cases in the LANDIS-II image; scans for portability problems; builds, installs and runs the Windows installer. A comma-decimal locale run is there, off until the core reads such a locale. |
 | `.github/dependabot.yml` | Keeps the action versions current. |
-| `.github/scripts/portability-scan.sh` | The scan the workflow runs. |
+| `.github/scripts/portability-scan.sh` | The scan the workflow runs ([portability-scan.md](portability-scan.md)). |
 
 The workflow runs the cases with `run-cases.ps1`, which the baseline-case PR
 adds ([cases.md](cases.md)). Until that PR is merged, the case steps print a
-notice and pass, so the CI PR can be merged first.
+notice and pass, so the CI PR can be merged first. They fail if the repo has
+a `run-cases.ps1` that is not in `CASES_DIR`.
 
 ## (a) The workflow
 
@@ -48,7 +49,7 @@ on:
   workflow_dispatch:
     inputs:
       prs:
-        description: "Pull request numbers to merge, in order, separated by spaces (e.g. 18 19 20). Empty: the base branch alone."
+        description: "Pull request numbers to merge, in order, separated by spaces (e.g. 101 102). Empty: the base branch alone."
         required: false
         default: ""
         type: string
@@ -65,16 +66,20 @@ env:
   EXTENSION: my-extension               # EDIT: short name for the installer and artifacts
   CSPROJ: src/my-extension.csproj       # EDIT: the extension's or library's project
   LIB_DIR: src/lib                      # EDIT: the folder the download script fills
-  CASES_DIR: testing/cases              # EDIT: the folder holding run-cases.ps1 and the cases
+  # EDIT: the folder holding run-cases.ps1 and the cases: cases/ inside the
+  # repo's existing testing folder (testing, testings, tests or another name);
+  # testing/cases only if the repo has none.
+  CASES_DIR: testing/cases
   LANDIS_IMAGE: ghcr.io/landis-ii-foundation/landis-ii-v8-uclv2-release:latest
   CORE_MSI: https://github.com/LANDIS-II-Foundation/Core-Model-v8/raw/master/deploy/installer/en-us/LANDIS-II-8.0-setup64.msi
   # EDIT: the installers of the other extensions the cases use (a succession
   # extension, output extensions), as URLs separated by spaces, %20 for a space.
   OTHER_INSTALLERS: ""
   # EDIT: "true" runs the cases again under a comma-decimal locale. Off by
-  # default: under that locale the LANDIS-II v8 console warns, and the core
-  # stops reading the species file ("0.5 is not between 0 and 1.0") before any
-  # extension runs. Turn it on once the core reads such a locale.
+  # default: in the v8 release image under de_DE (observed 2026-12-05) the
+  # console warns, and the core stops reading the species file ("0.5 is not
+  # between 0 and 1.0") before any extension runs. Turn it on once the core
+  # reads such a locale.
   LOCALE_CHECK: "false"
 
 jobs:
@@ -124,6 +129,12 @@ jobs:
           test -s "$RUNNER_TEMP/build/$asm.dll" || { echo "::error::the build wrote no $asm.dll"; exit 1; }
           echo "ASSEMBLY=$asm" >>"$GITHUB_ENV"
 
+      # EDIT: the maintainer's own test files, if the repo has any (a test
+      # project, a script); CI runs them too. Replace the echo with their
+      # command, e.g. dotnet test tests/MyTests.csproj
+      - name: The maintainer's tests
+        run: echo "::notice::no maintainer tests set up; edit this step in ci.yml"
+
       # Each case runs with the image's console, with this build copied over the
       # image's copy of the extension. An extension the image does not ship
       # must also be registered in the container first:
@@ -131,6 +142,11 @@ jobs:
       - name: Run the cases in the LANDIS-II image
         run: |
           if [ ! -f "$CASES_DIR/run-cases.ps1" ]; then
+            elsewhere=$(git ls-files '*run-cases.ps1' | paste -sd ' ' -)
+            if [ -n "$elsewhere" ]; then
+              echo "::error::run-cases.ps1 is at $elsewhere, not in CASES_DIR ($CASES_DIR)"
+              exit 1
+            fi
             echo "::notice::no $CASES_DIR/run-cases.ps1 yet, so no cases to run"
             exit 0
           fi
@@ -196,7 +212,7 @@ jobs:
 
   windows:
     name: Windows installer and cases
-    runs-on: windows-2022                 # has Inno Setup 6 and the .NET 8 SDK
+    runs-on: windows-latest               # has Inno Setup 6; setup-dotnet adds .NET 8
     timeout-minutes: 60
     defaults:
       run:
@@ -321,7 +337,11 @@ jobs:
       - name: Run the cases with the installed console
         run: |
           $runner = Join-Path $env:CASES_DIR "run-cases.ps1"
-          if (-not (Test-Path $runner)) { "::notice::no $runner yet, so no cases to run"; exit 0 }
+          if (-not (Test-Path $runner)) {
+            $elsewhere = @(git ls-files '*run-cases.ps1')
+            if ($elsewhere.Count -gt 0) { "::error::run-cases.ps1 is at $($elsewhere -join ', '), not in CASES_DIR ($env:CASES_DIR)"; exit 1 }
+            "::notice::no $runner yet, so no cases to run"; exit 0
+          }
           & $runner -Console $env:LANDIS_CMD -Out (Join-Path $env:RUNNER_TEMP "out\windows")
 
       - name: Upload the outputs
