@@ -9,22 +9,26 @@
 # DIR as the repo root (default: the git top level). Nothing is ever deleted.
 set -euo pipefail
 
-## Files shared by every pair below.
-# shellcheck disable=SC2034  # read through a nameref in the loop below
-GUARDS=(
-  _policy.sh
-  guard-policy.sh
-  guard-host-names.sh
-  guard-staging.sh
-  guard-credentials.sh
-  guard-destructive.sh
-  guard-process-ownership.sh
-  guard-mcp.sh
-)
+## A file list is a function that prints one name per line (no namerefs: bash 3.2).
+# shellcheck disable=SC2317  # called by name from PAIRS
+guards() {
+  printf '%s\n' \
+    _policy.sh \
+    guard-policy.sh \
+    guard-host-names.sh \
+    guard-staging.sh \
+    guard-credentials.sh \
+    guard-destructive.sh \
+    guard-process-ownership.sh \
+    guard-mcp.sh
+}
 
-## One line per pair: <source dir> <dest dir> <name of the file-list array>.
+## is_exec <file>: prints 1 or 0 (portable; stat flags differ between GNU and BSD).
+is_exec() { if [ -x "$1" ]; then echo 1; else echo 0; fi; }
+
+## One line per pair: <source dir> <dest dir> <name of the file-list function>.
 PAIRS=(
-  "plugins/r-project-core/scripts plugins/landis-ii-dev/scripts GUARDS"
+  "plugins/r-project-core/scripts plugins/landis-ii-dev/scripts guards"
 )
 
 check=0
@@ -46,13 +50,12 @@ done
 
 differ=0
 for pair in "${PAIRS[@]}"; do
-  read -r src dst listname <<<"$pair"
-  declare -n list="$listname"
-  for f in "${list[@]}"; do
+  read -r src dst listfn <<<"$pair"
+  for f in $("$listfn"); do
     s="$root/$src/$f"
     d="$root/$dst/$f"
     [ -f "$s" ] || { echo "sync: missing source $src/$f" >&2; exit 2; }
-    if [ -f "$d" ] && cmp -s "$s" "$d" && [ "$(stat -c %a "$s")" = "$(stat -c %a "$d")" ]; then
+    if [ -f "$d" ] && cmp -s "$s" "$d" && [ "$(is_exec "$s")" = "$(is_exec "$d")" ]; then
       continue
     fi
     differ=1
@@ -64,7 +67,6 @@ for pair in "${PAIRS[@]}"; do
       echo "synced $dst/$f"
     fi
   done
-  unset -n list
 done
 
 [ "$check" -eq 1 ] && [ "$differ" -eq 1 ] && exit 1

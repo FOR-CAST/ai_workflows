@@ -7,7 +7,8 @@
 load helpers
 
 scripts() {
-  ls "$CORE"/*.sh "$PKGDEV"/*.sh
+  ls "$CORE"/*.sh "$PKGDEV"/*.sh "$LANDIS"/*.sh \
+    "$REPO_ROOT/.github/scripts/sync-shared-hooks.sh" "$REPO_ROOT/.github/scripts/check-consistency.sh"
 }
 
 # code_lint <ERE>: fail listing every non-comment line that matches.
@@ -24,8 +25,8 @@ code_lint() {
   done
 }
 
-@test "no bash-4-only builtins (mapfile, readarray, declare -A, case modification)" {
-  code_lint '(^|[^[:alnum:]_])(mapfile|readarray)([^[:alnum:]_]|$)|declare +-A|\$\{[A-Za-z_]+(,,|\^\^)'
+@test "no bash-4-only builtins (mapfile, readarray, declare -A, namerefs, case modification)" {
+  code_lint '(^|[^[:alnum:]_])(mapfile|readarray)([^[:alnum:]_]|$)|declare +-A|(declare|local|typeset) +-[a-zA-Z]*n|\$\{[A-Za-z_]+(,,|\^\^)'
 }
 
 @test "no GNU-only tool flags (pgrep -a, sed -i, grep -P, date -d, stat -c)" {
