@@ -3,7 +3,7 @@
 # of anything published.
 #
 # Three lists, each OFF unless the project opts in, because only the project knows
-# its own names. Each holds ERE fragments, in .claude/r-project-policy.json:
+# its own names. Each holds ERE fragments, in the project policy file:
 #   hostPatterns    machine and network names. Once one lands in a commit message,
 #                   a PR body, an issue comment or a committed file, it is public
 #                   and permanent, and it says nothing useful anyway -- where a
@@ -110,9 +110,9 @@ explain() {
   return 0
 }
 
-why="Names come from .claude/r-project-policy.json (hostPatterns, forbiddenTerms, privateTerms)."
+why="Names come from $(policy_name) (hostPatterns, forbiddenTerms, privateTerms)."
 [ -n "${FORCAST_HOST_PATTERNS:-}" ] &&
-  why="Machine names come from FORCAST_HOST_PATTERNS; other names from .claude/r-project-policy.json (forbiddenTerms, privateTerms)."
+  why="Machine names come from FORCAST_HOST_PATTERNS; other names from $(policy_name) (forbiddenTerms, privateTerms)."
 approve="Approve only if the word is genuinely something else here -- a species, a place, a person. ${why}"
 
 tool="$(printf '%s' "$payload" | jq -r '.tool_name // empty' 2>/dev/null)"

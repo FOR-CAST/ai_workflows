@@ -8,7 +8,8 @@
 # Hardcoding either side would be wrong somewhere.
 #
 # Policy file, searched upward from $CLAUDE_PROJECT_DIR then cwd:
-#   .claude/r-project-policy.json
+#   .claude/r-project-policy.json, or .claude/landis-ii-policy.json
+# (the r-project name wins when a directory holds both).
 # Every key is optional; an absent file means "no opinion", and only the
 # universally-safe guards stay active.
 
@@ -56,10 +57,24 @@ policy_file() {
   local d
   d="$(repo_root)"
   while [ "$d" != "/" ] && [ -n "$d" ]; do
-    [ -f "$d/.claude/r-project-policy.json" ] && { printf '%s' "$d/.claude/r-project-policy.json"; return 0; }
+    local n
+    for n in r-project-policy.json landis-ii-policy.json; do
+      [ -f "$d/.claude/$n" ] && { printf '%s' "$d/.claude/$n"; return 0; }
+    done
     d="$(dirname "$d")"
   done
   return 1
+}
+
+# policy_name: the policy file to name in a message: .claude/<name> when one
+# exists, else both accepted names.
+policy_name() {
+  local f
+  if f="$(policy_file)"; then
+    printf '.claude/%s' "$(basename "$f")"
+  else
+    printf "the project's policy file (.claude/r-project-policy.json or .claude/landis-ii-policy.json)"
+  fi
 }
 
 # policy_get <jq-path> [default]

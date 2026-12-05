@@ -17,7 +17,7 @@ teardown() {
   run "$G" </dev/null
   [ "$status" -eq 0 ]
   echo "$output" | grep -q "^Host: $(hostname -s)"
-  echo "$output" | grep -q 'No .claude/r-project-policy.json found'
+  echo "$output" | grep -q 'No policy file (.claude/r-project-policy.json or .claude/landis-ii-policy.json) found'
 }
 
 @test "labels a listed control node" {
@@ -102,5 +102,5 @@ path_without() {
 @test "does not abort when USER is unset" {
   run env -u USER "$G" </dev/null
   [ "$status" -eq 0 ]
-  echo "$output" | grep -q '^Git:\|No .claude/r-project-policy.json found'
+  echo "$output" | grep -q '^Git:\|No policy file (.claude/r-project-policy.json or .claude/landis-ii-policy.json) found'
 }

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # PreToolUse(Bash): policy-driven guards. Every rule here is OFF unless the repo
-# opts in via .claude/r-project-policy.json, because the corpus contains genuine,
+# opts in via its policy file, because the corpus contains genuine,
 # deliberate disagreements between projects on each of these points.
 #
 # Recognised keys (all optional):
@@ -54,7 +54,7 @@ fi
 ## ------------------------------------------------------------- air format --
 if [ "$(policy_get '.noAirFormat')" = "true" ] && grep -Eq ' air +format' <<<"$n"; then
   deny "BLOCKED: this repo opts out of air formatting (noAirFormat in
-.claude/r-project-policy.json).
+$(policy_name)).
 
 Its HEAD is not air-clean, so a reformat buries the real change in hundreds of
 unrelated lines. Match the surrounding style by hand in the lines you touch."
@@ -128,7 +128,7 @@ rbin="$(policy_get '.rBinary')"
 if [ -n "$rbin" ] && grep -Eq '(^| )(Rscript|R) +(-e|--vanilla|--no-init-file|CMD)' <<<"$n"; then
   grep -q "$rbin" <<<"$n" || \
     advise "NOTE: this project pins its R binary to '$rbin' (rBinary in
-.claude/r-project-policy.json). A bare 'Rscript'/'R' call resolves to the version
+$(policy_name)). A bare 'Rscript'/'R' call resolves to the version
 manager's default, which is often an older R with a different library, and the
 resulting errors look like package problems rather than a version mismatch.
 Prefer: $rbin -e '...'"

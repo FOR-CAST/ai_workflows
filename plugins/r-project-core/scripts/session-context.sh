@@ -45,7 +45,7 @@ if [ -n "$pf" ]; then
   jq -r 'to_entries[] | "  - \(.key): \(.value|tostring)"' "$pf" 2>/dev/null
 else
   echo
-  echo "No .claude/r-project-policy.json found -- policy-driven guards are inactive."
+  echo "No policy file (.claude/r-project-policy.json or .claude/landis-ii-policy.json) found -- policy-driven guards are inactive."
   echo "Run /r-project-core:project-policy to create one."
 fi
 

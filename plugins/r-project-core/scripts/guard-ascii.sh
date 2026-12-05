@@ -8,7 +8,7 @@
 # Scoped to code + reports + bib. Prose .md (CLAUDE.md, design notes) is exempt.
 #
 # Covered extensions: FORCAST_ASCII_EXT (space separated, no dot) for this session,
-# else asciiExtensions in .claude/r-project-policy.json, else R r qmd Rmd rmd bib.
+# else asciiExtensions in the project policy file, else R r qmd Rmd rmd bib.
 set -uo pipefail
 . "$(dirname "$0")/_policy.sh"
 

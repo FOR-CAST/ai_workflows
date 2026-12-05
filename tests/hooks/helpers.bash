@@ -22,6 +22,14 @@ with_policy() {
   printf '%s\n' "$1" > "$CLAUDE_PROJECT_DIR/.claude/r-project-policy.json"
 }
 
+# with_landis_policy '<json>': as with_policy, but writes .claude/landis-ii-policy.json
+with_landis_policy() {
+  export CLAUDE_PROJECT_DIR="$BATS_TEST_TMPDIR/landis-project"
+  mkdir -p "$CLAUDE_PROJECT_DIR/.claude"
+  git -C "$CLAUDE_PROJECT_DIR" init -q
+  printf '%s\n' "$1" > "$CLAUDE_PROJECT_DIR/.claude/landis-ii-policy.json"
+}
+
 bash_payload() {
   jq -nc --arg c "$1" '{hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: {command: $c}}'
 }
