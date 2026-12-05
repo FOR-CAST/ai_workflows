@@ -1,0 +1,73 @@
+#!/usr/bin/env bats
+#
+# landis-ii-dev session-context.sh: names the LANDIS-II rules in a LANDIS-II repo,
+# lists its portability findings, points R projects that run LANDIS-II at the
+# defect-analysis skill, and prints nothing elsewhere.
+
+load helpers
+
+setup() {
+  export HOME="$BATS_TEST_TMPDIR/home"
+  mkdir -p "$HOME"
+  G="$LANDIS/session-context.sh"
+  R="$BATS_TEST_TMPDIR/ext"
+  make_landis_repo "$R"
+  export CLAUDE_PROJECT_DIR="$R"
+  export HOOK_ONCE_NOW=202612051200
+  export XDG_RUNTIME_DIR="$BATS_TEST_TMPDIR"
+  PAYLOAD='{"session_id":"s1","source":"startup"}'
+}
+
+@test "a LANDIS-II repo gets the rules line" {
+  run "$G" <<<"$PAYLOAD"
+  [ "$status" -eq 0 ]
+  echo "$output" | grep -qF 'LANDIS-II repo. Before a fix: search the repo'"'"'s issues and PRs, open and closed, for it (skill: upstream-pr).'
+  echo "$output" | grep -qF 'Posting upstream: skills upstream-issue, upstream-pr.'
+  echo "$output" | grep -q "^Host: "
+  echo "$output" | grep -qF 'landis-ii-dev:project-policy'
+  ! echo "$output" | grep -qF 'Below the minimum standard'
+}
+
+@test "portability findings are listed under the minimum-standard heading" {
+  printf '<Project Sdk="Microsoft.NET.Sdk">\n  <ItemGroup>\n    <Reference Include="X">\n      <HintPath>C:\\LANDIS\\X.dll</HintPath>\n    </Reference>\n  </ItemGroup>\n</Project>\n' >"$R/src/Extra.csproj"
+  git -C "$R" add src/Extra.csproj
+  run "$G" <<<"$PAYLOAD"
+  [ "$status" -eq 0 ]
+  echo "$output" | grep -qF 'Below the minimum standard (skill: tests-and-ci-first):'
+  echo "$output" | grep -q 'src/Extra.csproj:4: hintpath-absolute:'
+}
+
+@test "nothing prints in a plain repo" {
+  P="$BATS_TEST_TMPDIR/plain"
+  mkdir -p "$P"
+  git -C "$P" init -q
+  export CLAUDE_PROJECT_DIR="$P"
+  run "$G" <<<"$PAYLOAD"
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+}
+
+@test "an R project that enables r-landis-ii gets the defect-analysis line" {
+  P="$BATS_TEST_TMPDIR/rproj"
+  mkdir -p "$P/.claude"
+  git -C "$P" init -q
+  export CLAUDE_PROJECT_DIR="$P"
+  echo '{"enabledPlugins":{"r-landis-ii@ai-workflows":true}}' >"$P/.claude/settings.local.json"
+  run "$G" <<<"$PAYLOAD"
+  [ "$status" -eq 0 ]
+  echo "$output" | grep -qF 'A LANDIS-II run that looks wrong: skill defect-analysis before any workaround.'
+  ! echo "$output" | grep -qF 'LANDIS-II repo.'
+  # a later file that sets it false switches the line off
+  echo '{"enabledPlugins":{"r-landis-ii@ai-workflows":false}}' >"$P/.claude/settings.local.json"
+  mkdir -p "$HOME/.claude"
+  echo '{"enabledPlugins":{"r-landis-ii@ai-workflows":true}}' >"$HOME/.claude/settings.json"
+  run "$G" <<<'{"session_id":"s2","source":"startup"}'
+  [ -z "$output" ]
+}
+
+@test "the shared block prints once across this script and r-project-core's" {
+  run bash -c '{ "$1" <<<"$3"; "$2" <<<"$3"; }' _ "$G" "$CORE/session-context.sh" "$PAYLOAD"
+  [ "$status" -eq 0 ]
+  [ "$(echo "$output" | grep -c '^Host:')" -eq 1 ]
+  echo "$output" | grep -qF 'LANDIS-II repo.'
+}
