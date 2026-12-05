@@ -129,6 +129,20 @@ jobs:
           zizmor --persona=regular --no-progress --no-online-audits \
             plugins/r-project-core/skills/project-tests-ci/assets/check.yaml
 
+      # The workflow in landis-ii-dev's CI reference is copied into LANDIS-II repos
+      # too. It is a block in a Markdown file: the fence whose first line is its path.
+      - name: actionlint and zizmor, on the LANDIS-II CI reference's workflow
+        run: |
+          ref=plugins/landis-ii-dev/skills/tests-and-ci-first/references/ci-reference.md
+          wf="$RUNNER_TEMP/landis-ci.yml"
+          awk 'f && $0 == "```" { exit }
+               prev == "```yaml" && $0 == "# .github/workflows/ci.yml" { f = 1 }
+               f { print }
+               { prev = $0 }' "$ref" >"$wf"
+          grep -q '^jobs:' "$wf" || { echo "::error file=$ref::no workflow block found"; exit 1; }
+          actionlint -color "$wf"
+          zizmor --persona=regular --no-progress --no-online-audits --config .github/zizmor.yml "$wf"
+
   skills:
     name: Skill validation
     runs-on: ubuntu-24.04
