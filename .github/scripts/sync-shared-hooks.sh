@@ -1,12 +1,17 @@
 #!/usr/bin/env bash
-# Keep the shared guard scripts in landis-ii-dev byte-identical to r-project-core's.
-# r-project-core is the source; each plugin must run on its own, so it carries copies.
+# Keep shared files in landis-ii-dev byte-identical to their sources:
+#  - the guard scripts, copied from r-project-core: each plugin must run on its
+#    own, so it carries copies;
+#  - portability-scan.sh, embedded in the tests-and-ci-first CI reference between
+#    the lines "# >>> portability-scan.sh" and "# <<< portability-scan.sh".
 #
 #   sync-shared-hooks.sh [--check] [--root DIR]
 #
-# Without --check, copies each listed file (keeping its mode). With --check, copies
-# nothing, prints each differing file, and exits 1 if any differ. --root DIR treats
-# DIR as the repo root (default: the git top level). Nothing is ever deleted.
+# Without --check, copies each listed file (keeping its mode) and rewrites each
+# block. With --check, changes nothing, prints each differing file, and exits 1
+# if any differ. --root DIR treats DIR as the repo root (default: the git top
+# level). Exit 2 if a source, a target or a block's marker lines are missing.
+# Nothing is ever deleted.
 set -euo pipefail
 
 ## A file list is a function that prints one name per line (no namerefs: bash 3.2).
@@ -30,6 +35,23 @@ is_exec() { if [ -x "$1" ]; then echo 1; else echo 0; fi; }
 PAIRS=(
   "plugins/r-project-core/scripts plugins/landis-ii-dev/scripts guards"
 )
+
+## One line per block: <source file> <target file>. The target holds the source,
+## byte for byte, between the lines "# >>> <source name>" and "# <<< <source name>".
+BLOCKS=(
+  "plugins/landis-ii-dev/scripts/portability-scan.sh plugins/landis-ii-dev/skills/tests-and-ci-first/references/ci-reference.md"
+)
+
+## marker_line <file> <line>: the number of the one line in <file> that is exactly
+## <line>; fails if there is none, or more than one.
+marker_line() {
+  local n
+  n="$(grep -nxF -- "$2" "$1" | cut -d: -f1)" || true
+  case "$n" in
+    '' | *[!0-9]*) return 1 ;;
+  esac
+  echo "$n"
+}
 
 check=0
 root=""
@@ -67,6 +89,35 @@ for pair in "${PAIRS[@]}"; do
       echo "synced $dst/$f"
     fi
   done
+done
+
+for block in "${BLOCKS[@]}"; do
+  read -r src dst <<<"$block"
+  s="$root/$src"
+  d="$root/$dst"
+  name="${src##*/}"
+  [ -f "$s" ] || { echo "sync: missing source $src" >&2; exit 2; }
+  [ -z "$(tail -c 1 "$s")" ] || { echo "sync: $src does not end with a newline" >&2; exit 2; }
+  [ -f "$d" ] || { echo "sync: missing target $dst" >&2; exit 2; }
+  if ! a="$(marker_line "$d" "# >>> $name")" || ! b="$(marker_line "$d" "# <<< $name")" ||
+    [ "$a" -ge "$b" ]; then
+    echo "sync: $dst needs one '# >>> $name' line, then one '# <<< $name' line" >&2
+    exit 2
+  fi
+  ## the lines strictly between the markers, compared with the source byte for byte
+  if head -n "$((b - 1))" "$d" | tail -n "+$((a + 1))" | cmp -s "$s" -; then
+    continue
+  fi
+  differ=1
+  if [ "$check" -eq 1 ]; then
+    echo "$dst"
+  else
+    new="$(mktemp)"
+    { head -n "$a" "$d"; cat "$s"; tail -n "+$b" "$d"; } >"$new"
+    cat "$new" >"$d"
+    rm -f "$new"
+    echo "synced $dst ($name block)"
+  fi
 done
 
 [ "$check" -eq 1 ] && [ "$differ" -eq 1 ] && exit 1

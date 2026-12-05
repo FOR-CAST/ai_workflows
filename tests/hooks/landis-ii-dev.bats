@@ -47,6 +47,54 @@ setup() {
   cd "$T"
   run bash .github/scripts/check-consistency.sh
   [ "$status" -eq 1 ]
-  [[ "$output" == *"could not check the guard copies"* ]]
+  [[ "$output" == *"could not check the synced copies"* ]]
   [[ "$output" == *guard-mcp.sh* ]]
+}
+
+## The CI reference embeds portability-scan.sh between two marker lines.
+REF=plugins/landis-ii-dev/skills/tests-and-ci-first/references/ci-reference.md
+
+# copy_plugins: a copy of plugins/ under $BATS_TEST_TMPDIR/root
+copy_plugins() {
+  mkdir -p "$BATS_TEST_TMPDIR/root/plugins"
+  cp -a "$REPO_ROOT/plugins/." "$BATS_TEST_TMPDIR/root/plugins/"
+}
+
+@test "sync writes the scan into the CI reference's block" {
+  copy_plugins
+  r="$BATS_TEST_TMPDIR/root/$REF"
+  ## empty the block, keeping both marker lines
+  awk '$0 == "# <<< portability-scan.sh" { skip = 0 } !skip { print }
+       $0 == "# >>> portability-scan.sh" { skip = 1 }' "$r" >"$r.new"
+  mv "$r.new" "$r"
+  ! cmp -s "$r" "$REPO_ROOT/$REF"
+  run "$SYNC" --root "$BATS_TEST_TMPDIR/root"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"synced $REF (portability-scan.sh block)"* ]]
+  cmp "$r" "$REPO_ROOT/$REF"
+  run "$SYNC" --check --root "$BATS_TEST_TMPDIR/root"
+  [ "$status" -eq 0 ]
+}
+
+@test "sync --check fails when the block differs from the scan by one byte" {
+  copy_plugins
+  r="$BATS_TEST_TMPDIR/root/$REF"
+  ## the first line in the block is the scan's shebang: change one letter
+  awk 'p { sub(/bash$/, "Bash") } { print; p = ($0 == "# >>> portability-scan.sh") }' "$r" >"$r.new"
+  mv "$r.new" "$r"
+  [ "$(wc -c <"$r")" -eq "$(wc -c <"$REPO_ROOT/$REF")" ]
+  [ "$(cmp -l "$r" "$REPO_ROOT/$REF" | wc -l)" -eq 1 ]
+  run "$SYNC" --check --root "$BATS_TEST_TMPDIR/root"
+  [ "$status" -eq 1 ]
+  [ "$output" = "$REF" ]
+}
+
+@test "sync --check exits 2 when a block's end marker is missing" {
+  copy_plugins
+  r="$BATS_TEST_TMPDIR/root/$REF"
+  grep -vxF '# <<< portability-scan.sh' "$r" >"$r.new"
+  mv "$r.new" "$r"
+  run "$SYNC" --check --root "$BATS_TEST_TMPDIR/root"
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"needs one '# >>> portability-scan.sh' line"* ]]
 }
