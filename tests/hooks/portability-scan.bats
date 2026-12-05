@@ -23,7 +23,7 @@ edit() {
 
 # commit [ARGS...]: commit every change in the fixture
 commit() {
-  fixture_git "$R" add -A "$@" && fixture_git "$R" commit -q -m change
+  git -C "$R" add -A "$@" && git -C "$R" commit -q -m change
 }
 
 # to_crlf FILE...: rewrite each FILE with CRLF line endings and a UTF-8 byte-order
@@ -42,7 +42,7 @@ to_crlf() {
 # extra_project HINTPATH: track src/Extra.csproj, whose line 4 is that HintPath
 extra_project() {
   printf '<Project Sdk="Microsoft.NET.Sdk">\n  <ItemGroup>\n    <Reference Include="X">\n      <HintPath>%s</HintPath>\n    </Reference>\n  </ItemGroup>\n</Project>\n' "$1" >"$R/src/Extra.csproj"
-  fixture_git "$R" add src/Extra.csproj
+  git -C "$R" add src/Extra.csproj
 }
 
 # expect LINE...: the scan's output is exactly these lines
@@ -140,8 +140,10 @@ XML
 </Project>
 XML
   git -C "$L" init -q -b main
-  fixture_git "$L" add .
-  fixture_git "$L" commit -q -m lib
+  git -C "$L" config user.email t@example.com
+  git -C "$L" config user.name Test
+  git -C "$L" add .
+  git -C "$L" commit -q -m lib
   run "$SCAN" "$L"
   [ "$status" -eq 0 ]
   [ -z "$output" ]
@@ -179,14 +181,22 @@ XML
 }
 
 @test "nuget-feed-missing: a Landis package and no NuGet.Config with the feed" {
-  fixture_git "$R" rm -q NuGet.Config
+  git -C "$R" rm -q NuGet.Config
   run "$SCAN" "$R"
-  expect 'src/Magic Harvest.csproj:10: nuget-feed-missing: references a Landis.* package, but no tracked NuGet.Config lists the landis-ii-v8 feed'
+  expect 'src/Magic Harvest.csproj:10: nuget-feed-missing: references a Landis.* package, but no tracked NuGet.Config lists a LANDIS-II feed'
 
   # any case, any folder, a source split over two lines
   printf '<configuration>\n  <packageSources>\n    <add key="landis"\n         value="https://www.myget.org/F/landis-ii-v8/api/v3/index.json" />\n  </packageSources>\n</configuration>\n' >"$R/src/nuget.config"
-  fixture_git "$R" add src/nuget.config
+  git -C "$R" add src/nuget.config
   run "$SCAN" "$R"
+  [ -z "$output" ]
+}
+
+@test "nuget-feed-missing: a LANDIS-II v7 feed counts as the feed" {
+  # Extension-Base-Harvest's v7 code restores from landis-ii-v7
+  edit "$R/NuGet.Config" 's/landis-ii-v8/landis-ii-v7/g'
+  run "$SCAN" "$R"
+  [ "$status" -eq 0 ]
   [ -z "$output" ]
 }
 
@@ -244,7 +254,7 @@ CS
 
 @test "version-mismatch: a project with no AssemblyName is matched by its file name" {
   edit "$CSPROJ" '/<AssemblyName>/d'
-  fixture_git "$R" mv "src/Magic Harvest.csproj" src/Landis.Extension.MagicHarvest-v1.csproj
+  git -C "$R" mv "src/Magic Harvest.csproj" src/Landis.Extension.MagicHarvest-v1.csproj
   edit "$R/src/Landis.Extension.MagicHarvest-v1.csproj" 's#<FileVersion>1.2.0</FileVersion>#<FileVersion>1.1</FileVersion>#'
   run "$SCAN" "$R"
   expect 'deploy/installer/Magic Harvest 1.txt:4: version-mismatch: versions differ: Landis.Extension.MagicHarvest-v1.csproj Version 1.2, AssemblyVersion 1.2.0.0, FileVersion 1.1; Magic Harvest 1.iss AppVersion 1.2; Magic Harvest 1.txt Version 1.2'
@@ -319,7 +329,7 @@ CS
 @test "--base --github: a finding on main is a warning, one added on the branch an error" {
   edit "$ISS" 's/\\Release\\/\\Debug\\/'
   commit
-  fixture_git "$R" checkout -q -b feature
+  git -C "$R" checkout -q -b feature
   touch "$R/src/New.dll"
   commit
   run "$SCAN" --base main --github "$R"
@@ -332,7 +342,7 @@ CS
 @test "--base: a finding that only moved lines stays existing" {
   edit "$ISS" 's/\\Release\\/\\Debug\\/'
   commit
-  fixture_git "$R" checkout -q -b feature
+  git -C "$R" checkout -q -b feature
   { printf '; Inno Setup script\n'; cat "$ISS"; } >"$ISS.tmp" && mv "$ISS.tmp" "$ISS"
   commit
   run "$SCAN" --base main "$R"
@@ -341,7 +351,7 @@ CS
 }
 
 @test "--base: plain output marks new findings, and exit 1" {
-  fixture_git "$R" checkout -q -b feature
+  git -C "$R" checkout -q -b feature
   touch "$R/src/New.dll"
   commit
   run "$SCAN" --base main "$R"
@@ -356,7 +366,7 @@ CS
 }
 
 @test "--base: a shallow CI clone without the base branch exits 2, naming the ref" {
-  fixture_git "$R" checkout -q -b feature
+  git -C "$R" checkout -q -b feature
   touch "$R/src/New.dll"
   commit
   git clone -q --depth 1 --branch feature --single-branch "file://$R" "$BATS_TEST_TMPDIR/ci"
@@ -366,7 +376,7 @@ CS
 }
 
 @test "--base leaves the checkout, branches and worktrees alone, and removes its temp files" {
-  fixture_git "$R" checkout -q -b feature
+  git -C "$R" checkout -q -b feature
   touch "$R/src/New.dll"
   commit
   edit "$ISS" 's/\\Release\\/\\Debug\\/'
@@ -377,6 +387,24 @@ CS
   after="$(git -C "$R" status --porcelain; git -C "$R" branch; git -C "$R" worktree list; git -C "$R" stash list)"
   [ "$before" = "$after" ]
   [ -z "$(ls -A "$BATS_TEST_TMPDIR/tmp")" ]
+}
+
+@test "an inherited CHECKOUT variable never makes the scan write to the checkout" {
+  git -C "$R" checkout -q -b feature
+  printf '<!-- staged -->\n' >>"$CSPROJ"
+  git -C "$R" add "src/Magic Harvest.csproj"
+  printf '<!-- unstaged -->\n' >>"$CSPROJ"
+  edit "$ISS" 's/\\Release\\/\\Debug\\/'
+  state() { cat "$CSPROJ" "$ISS"; git -C "$R" status --porcelain; git -C "$R" diff; }
+  before="$(state)"
+
+  CHECKOUT=1 run "$SCAN" "$R"
+  [[ "$output" == *"installer-debug-build"* ]]
+  [ "$(state)" = "$before" ]
+
+  CHECKOUT=1 run "$SCAN" --base main "$R"
+  [[ "$output" == *"new: deploy/installer/Magic Harvest 1.iss:3: installer-debug-build"* ]]
+  [ "$(state)" = "$before" ]
 }
 
 @test "with no DIR, the scan covers the git root of the current directory" {

@@ -25,7 +25,7 @@ usage() {
   exit 2
 }
 
-base='' github='' max='' dir=.
+base='' github='' max='' dir=. tmp=''
 while [ $# -gt 0 ]; do
   case $1 in
     --base) [ $# -ge 2 ] || usage; base=$2; shift 2 ;;
@@ -60,7 +60,7 @@ RE_TASK_END='/>|</(Exec|Copy|PostBuildEvent|PreBuildEvent)>'
 RE_DLL_LIT="[\"'][^\"']*\\.dll[\"']"
 RE_CATCH='(^|[^[:alnum:]_])catch([^[:alnum:]_]|$)'
 RE_STOP='(^|[^[:alnum:]_])(exit[[:space:]]+([1-9]|\$)|throw([^[:alnum:]_]|$))'
-RE_FEED='<add[^>]*landis-ii-v8'
+RE_FEED='<add[^>]*landis-ii-v[0-9]+'
 RE_BUILDDIR='^[[:space:]]*#define[[:space:]]+BuildDir([[:space:]]|$)'
 RE_SOURCE='^[[:space:]]*[Ss]ource:'
 RE_DEBUG='[\/][Dd]ebug([\/"]|$)'
@@ -152,11 +152,13 @@ vadd() {
   esac
 }
 
-# scan ROOT: the findings, one tab-separated line each, for the files git lists
-# (from GIT_INDEX_FILE, when set) with their contents under ROOT. With CHECKOUT
-# set, first check the files the scan reads out of that index into ROOT.
+# scan ROOT [checkout]: the findings, one tab-separated line each, for the files
+# git lists (from GIT_INDEX_FILE, when set) with their contents under ROOT. With
+# "checkout" (--base only), first check the files the scan reads out of that index
+# into ROOT, which must be the mktemp tree.
 scan() {
-  local root=$1 f d b n line t k a al v vl hp asm got ver av fv pkg pg target task feed='' ship=''
+  local root=$1 checkout=${2:-} f d b n line t k a al v vl hp asm got ver av fv pkg pg target task
+  local feed='' ship=''
   local src=$NL body names lit
   csproj=() ps1=() cs=() sh=() dll=() iss=() txt=() nuget=()
   dl=() dl_dir=() dl_names=() dn_name=() dn_file=() dn_line=()
@@ -177,11 +179,12 @@ scan() {
     esac
   done < <(git -C "$REPO" ls-files -z)
 
-  if [ -n "${CHECKOUT:-}" ]; then
+  if [ -n "$checkout" ]; then
+    { [ -n "$tmp" ] && [ "$root" = "$tmp/tree" ]; } || return 2
     set -- ${csproj[@]+"${csproj[@]}"} ${ps1[@]+"${ps1[@]}"} ${cs[@]+"${cs[@]}"} \
       ${iss[@]+"${iss[@]}"} ${txt[@]+"${txt[@]}"} ${nuget[@]+"${nuget[@]}"}
     [ $# -eq 0 ] || printf '%s\0' "$@" |
-      git -C "$REPO" checkout-index -f -z --stdin --prefix="$root/" || return 2
+      git -C "$REPO" checkout-index -f -z --stdin --prefix="$tmp/tree/" || return 2
   fi
 
   ## NuGet feed
@@ -261,7 +264,7 @@ scan() {
     cp_file[k]=$f cp_asm[k]=$asm cp_ver[k]=$ver cp_av[k]=$av cp_fv[k]=$fv
     if [ -n "$pkg" ] && [ -z "$feed" ]; then
       emit "$f" "$pkg" nuget-feed-missing \
-        "references a Landis.* package, but no tracked NuGet.Config lists the landis-ii-v8 feed"
+        "references a Landis.* package, but no tracked NuGet.Config lists a LANDIS-II feed"
     fi
   done
 
@@ -367,9 +370,9 @@ scan() {
   return 0
 }
 
-# sorted DIR: scan DIR and sort the findings by path, then line
+# sorted DIR [checkout]: scan DIR and sort the findings by path, then line
 sorted() {
-  scan "$1" | sort -t "$TAB" -k1,1 -k2,2n -k3,3 -k4 -u
+  scan "$1" "${2:-}" | sort -t "$TAB" -k1,1 -k2,2n -k3,3 -k4 -u
 }
 
 # gh_escape VAR STRING [prop]: STRING escaped for a GitHub workflow command
@@ -398,8 +401,8 @@ if [ -n "$base" ]; then
   GIT_INDEX_FILE="$tmp/index" git -C "$REPO" read-tree "$base" || exit 2
   (
     set -o pipefail
-    export GIT_INDEX_FILE="$tmp/index" CHECKOUT=1
-    sorted "$tmp/tree"
+    export GIT_INDEX_FILE="$tmp/index"
+    sorted "$tmp/tree" checkout
   ) >"$tmp/base" || exit 2
   keys=$NL
   while IFS="$TAB" read -r p l k m; do

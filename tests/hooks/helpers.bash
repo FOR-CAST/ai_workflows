@@ -90,13 +90,6 @@ context() {
   jq -r '.hookSpecificOutput.additionalContext // empty' <<<"$output"
 }
 
-# fixture_git DIR ARGS...: git inside a throwaway fixture repo, with a test identity
-fixture_git() {
-  local d="$1"
-  shift
-  git -C "$d" -c user.name=t -c user.email=t@example.invalid -c commit.gpgsign=false "$@"
-}
-
 # make_landis_repo DIR: a LANDIS-II extension in a git repo, committed on branch
 # main, in which portability-scan.sh finds nothing. File names carry spaces, as in
 # real extensions ("deploy/installer/Dynamic Fire 4.iss").
@@ -192,6 +185,8 @@ CS
   printf '#!/usr/bin/env bash\nset -eu\necho "no cases yet"\n' >"$d/tests/run-cases.sh"
   printf 'bin/\nobj/\nsrc/lib/*.dll\n' >"$d/.gitignore"
   git -C "$d" init -q -b main
-  fixture_git "$d" add .
-  fixture_git "$d" commit -q -m "Clean LANDIS-II extension"
+  git -C "$d" config user.email t@example.com
+  git -C "$d" config user.name Test
+  git -C "$d" add .
+  git -C "$d" commit -q -m "Clean LANDIS-II extension"
 }
