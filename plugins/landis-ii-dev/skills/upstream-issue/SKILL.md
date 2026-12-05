@@ -111,8 +111,11 @@ Generated with [Claude Code](https://claude.com/claude-code)
 - **Scope:** keep the post to that repo's concerns. Write `Owner/Repo#N` in
   full, and link other repos' files at a commit:
   `https://github.com/LANDIS-II-Foundation/<repo>/blob/<sha>/<path>#L<n>`.
-- **Leave out** private attributions such as "Confirmed by <person>", and "as
-  discussed" pointing at conversations readers cannot see.
+- **Leave out:**
+  - project names and study areas, including a study region named in passing
+    inside an example or a measurement;
+  - private attributions such as "Confirmed by <person>";
+  - "as discussed", pointing at conversations readers cannot see.
 - **Check every claim, caveat and correction against a build before posting.**
   Whatever is not checked here goes on the "Check before posting" line.
 - **Correcting a posted comment:** edit it in place. Add a correction comment
