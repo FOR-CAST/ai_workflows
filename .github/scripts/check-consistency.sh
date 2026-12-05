@@ -108,6 +108,16 @@ while IFS= read -r f; do
   grep -q $'\r' "$f" && err "$f" "has CRLF line endings"
 done <<<"$files"
 
+## no organisation-prefixed override variables (the prefix is built in two
+## pieces, so this file does not contain the string it forbids)
+old_prefix='FOR''CAST_'
+while IFS= read -r f; do
+  [ -f "$f" ] || continue
+  grep -n "$old_prefix" "$f" | while IFS=: read -r ln _; do
+    err "$f:$ln" "uses the old $old_prefix override prefix; use AI_WORKFLOWS_"
+  done
+done <<<"$files"
+
 ## relative links in the top-level docs resolve
 for md in README.md docs/*.md; do
   [ -f "$md" ] || continue

@@ -5,7 +5,7 @@ load helpers
 setup() {
   isolate_project
   G="$CORE/guard-long-run-interlock.sh"
-  export FORCAST_LONGRUN_PATTERNS='sleep 3001'
+  export AI_WORKFLOWS_LONGRUN_PATTERNS='sleep 3001'
 }
 
 # start_fake_run [dir]: a stand-in long run, by default outside the project.
@@ -94,7 +94,7 @@ teardown() {
 # Processes whose command line only mentions a run: Claude Code's shell wrapper for
 # a command that names it, and read-only tools given it as an argument.
 @test "a shell wrapper or a read-only tool that names a run does not block" {
-  export FORCAST_LONGRUN_PATTERNS='landis_3001'
+  export AI_WORKFLOWS_LONGRUN_PATTERNS='landis_3001'
   for a in "/bin/bash -c source $HOME/.claude/shell-snapshots/snapshot-bash-1-x.sh && eval 'grep landis_3001 log'" \
     "gh run watch 1 --log landis_3001" "/usr/bin/git log --grep landis_3001" \
     "grep -r landis_3001 ." "rg landis_3001" "tail -f landis_3001.log" \
@@ -107,7 +107,7 @@ teardown() {
 }
 
 @test "a run whose arguments name a read-only tool still blocks" {
-  export FORCAST_LONGRUN_PATTERNS='landis_3001'
+  export AI_WORKFLOWS_LONGRUN_PATTERNS='landis_3001'
   spawn_sleep FAKE_RUN_PID "$BATS_TEST_TMPDIR" 3001 "/opt/landis/landis_3001 gh git grep tail ssh"
   bash_hook "$G" "Rscript -e 'renv::install(\"sf\")'"
   [ "$(decision)" = deny ]
@@ -126,7 +126,7 @@ teardown() {
 }
 
 @test "the interlock honours longRunPatterns from the project policy" {
-  unset FORCAST_LONGRUN_PATTERNS
+  unset AI_WORKFLOWS_LONGRUN_PATTERNS
   with_policy '{"longRunPatterns": ["sleep 3003"]}'
   sleep 3003 &
   FAKE_RUN_PID=$!

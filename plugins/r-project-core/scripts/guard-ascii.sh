@@ -7,7 +7,7 @@
 #     and produces errors far from where it was introduced.
 # Scoped to code + reports + bib. Prose .md (CLAUDE.md, design notes) is exempt.
 #
-# Covered extensions: FORCAST_ASCII_EXT (space separated, no dot) for this session,
+# Covered extensions: AI_WORKFLOWS_ASCII_EXT (space separated, no dot) for this session,
 # else asciiExtensions in the project policy file, else R r qmd Rmd rmd bib.
 set -uo pipefail
 . "$(dirname "$0")/_policy.sh"
@@ -17,7 +17,7 @@ f="$(printf '%s' "$payload" | jq -r '.tool_input.file_path // .tool_input.notebo
 [ -z "$f" ] && exit 0
 
 ext="${f##*.}"
-exts="${FORCAST_ASCII_EXT:-}"
+exts="${AI_WORKFLOWS_ASCII_EXT:-}"
 [ -z "$exts" ] && exts="$(policy_list '.asciiExtensions' | tr '\n' ' ')"
 [ -z "${exts// /}" ] && exts='R r qmd Rmd rmd bib'
 covered=0

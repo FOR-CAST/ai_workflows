@@ -270,17 +270,17 @@ stage() {
 
 ## ------------------------------------------------------------- session env --
 
-@test "FORCAST_HOST_PATTERNS works without a policy file" {
+@test "AI_WORKFLOWS_HOST_PATTERNS works without a policy file" {
   isolate_project
-  FORCAST_HOST_PATTERNS='nodeone nodetwo' bash_hook "$(GUARD)" 'git commit -m "on nodetwo"'
+  AI_WORKFLOWS_HOST_PATTERNS='nodeone nodetwo' bash_hook "$(GUARD)" 'git commit -m "on nodetwo"'
   [ "$(decision)" = ask ]
 }
 
-@test "FORCAST_HOST_PATTERNS overrides the policy file" {
+@test "AI_WORKFLOWS_HOST_PATTERNS overrides the policy file" {
   with_host_project
-  FORCAST_HOST_PATTERNS='nodethree' bash_hook "$(GUARD)" 'git commit -m "on nodeone"'
+  AI_WORKFLOWS_HOST_PATTERNS='nodethree' bash_hook "$(GUARD)" 'git commit -m "on nodeone"'
   [ "$(decision)" = none ]
-  FORCAST_HOST_PATTERNS='nodethree' bash_hook "$(GUARD)" 'git commit -m "on nodethree"'
+  AI_WORKFLOWS_HOST_PATTERNS='nodethree' bash_hook "$(GUARD)" 'git commit -m "on nodethree"'
   [ "$(decision)" = ask ]
 }
 

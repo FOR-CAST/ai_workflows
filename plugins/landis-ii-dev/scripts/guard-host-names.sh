@@ -10,7 +10,7 @@
 #                   command ran does not make a result reproducible; the R version,
 #                   the lockfile and the toolchain do. Names belong in gitignored
 #                   config (a _hosts.R and its shipped .example).
-#                   FORCAST_HOST_PATTERNS (space-separated) overrides this list for
+#                   AI_WORKFLOWS_HOST_PATTERNS (space-separated) overrides this list for
 #                   one session.
 #   An entry in the policy file may contain spaces ("Williams Lake"): the lists are
 #   kept one entry per line, so an entry is never split into words.
@@ -35,7 +35,7 @@ hook_once "$payload" "$(basename "$0")" || exit 0
 
 nl='
 '
-hosts="$(printf '%s' "${FORCAST_HOST_PATTERNS:-}" | tr -s '[:space:]' '\n')"
+hosts="$(printf '%s' "${AI_WORKFLOWS_HOST_PATTERNS:-}" | tr -s '[:space:]' '\n')"
 [ -z "$hosts" ] && hosts="$(policy_list '.hostPatterns')"
 forbidden="$(policy_list '.forbiddenTerms')"
 private="$(policy_list '.privateTerms')"
@@ -112,8 +112,8 @@ explain() {
 }
 
 why="Names come from $(policy_name) (hostPatterns, forbiddenTerms, privateTerms)."
-[ -n "${FORCAST_HOST_PATTERNS:-}" ] &&
-  why="Machine names come from FORCAST_HOST_PATTERNS; other names from $(policy_name) (forbiddenTerms, privateTerms)."
+[ -n "${AI_WORKFLOWS_HOST_PATTERNS:-}" ] &&
+  why="Machine names come from AI_WORKFLOWS_HOST_PATTERNS; other names from $(policy_name) (forbiddenTerms, privateTerms)."
 approve="Approve only if the word is genuinely something else here -- a species, a place, a person. ${why}"
 
 tool="$(printf '%s' "$payload" | jq -r '.tool_name // empty' 2>/dev/null)"
