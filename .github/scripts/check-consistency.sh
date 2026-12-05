@@ -75,9 +75,17 @@ for hj in plugins/*/hooks/hooks.json; do
 done
 
 ## ------------------------------------------------- synced guard copies --
-while IFS= read -r f; do
-  [ -n "$f" ] && err "$f" "differs from its r-project-core source (run .github/scripts/sync-shared-hooks.sh)"
-done < <(.github/scripts/sync-shared-hooks.sh --check || true)
+sync_err="$(mktemp)"
+sync_rc=0
+sync_out="$(.github/scripts/sync-shared-hooks.sh --check 2>"$sync_err")" || sync_rc=$?
+if [ "$sync_rc" -ge 2 ] || { [ "$sync_rc" -eq 1 ] && [ -z "$sync_out" ]; }; then
+  err .github/scripts/sync-shared-hooks.sh "could not check the guard copies (exit $sync_rc): $(tr '\n' ' ' <"$sync_err")"
+else
+  while IFS= read -r f; do
+    [ -n "$f" ] && err "$f" "differs from its r-project-core source (run .github/scripts/sync-shared-hooks.sh)"
+  done <<<"$sync_out"
+fi
+rm -f "$sync_err"
 
 ## ------------------------------------------------------ skills and agents --
 for f in plugins/*/skills/*/SKILL.md; do
