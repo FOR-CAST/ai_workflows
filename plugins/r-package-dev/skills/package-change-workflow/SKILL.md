@@ -124,7 +124,8 @@ matching subsection -- never under a new heading for the bumped version, which
 release retitling would leave stranded above the release. See `package-conventions`.
 
 **Checkpoint A -- ask to push.** Show the commits (`git -C "$P" log --oneline
-origin/development..development`), the local test and check results, and the
+origin/development..development`), the local test and check results, the
+`change-review` findings for those commits and what was done about each, and the
 version. Ask for approval to push `development`.
 
 Package repos are public. Before asking, read the commits, `NEWS.md`, roxygen, test

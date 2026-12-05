@@ -92,6 +92,13 @@ path_without() {
   echo "$output" | grep -q 'file:line'
 }
 
+@test "states the review rule and names the skill that carries it" {
+  run "$G" </dev/null
+  [ "$status" -eq 0 ]
+  echo "$output" | grep -q 'skill: change-review'
+  echo "$output" | grep -q '/code-review high'
+}
+
 @test "does not abort when USER is unset" {
   run env -u USER "$G" </dev/null
   [ "$status" -eq 0 ]

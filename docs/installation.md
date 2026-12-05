@@ -73,6 +73,7 @@ uses -- every enabled plugin costs context on every turn (`claude plugin details
 | Spatial / GIS analysis | `r-project-core`, `r-geospatial` |
 | SpaDES simulation project | `r-project-core`, `r-spades`, `r-geospatial` |
 | LANDIS-II driven project | `r-project-core`, `r-landis-ii`, `r-geospatial` |
+| LANDIS-II extension or library (C#) | `landis-ii-dev` |
 | Anything run as a `{targets}` pipeline | add `r-targets` |
 | Anything producing reports | add `r-reporting` |
 

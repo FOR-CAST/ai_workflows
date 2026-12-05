@@ -207,6 +207,29 @@ actually resolves to.
 
 -> `r-project-core:citation-integrity` + `check-citations.sh`
 
+## 13. A fix that reverses an earlier decision
+
+A project moved all simulation weather to one climate source. The next day, a fix to
+let an offline archive mode run gave the baseline scenarios a fallback to the old
+source. On its own diff the fix was reasonable: the old source's values were already
+computed for another use, so it added no fetch. In that mode the baselines would have
+run on a different climate source from every scenario they were compared with. A
+later change restated the fallback and kept it, and it went unnoticed for five
+months. *Silent.*
+
+In a reconstruction, reviewers working in a fresh context found the reversed decision
+every time, and so did fresh implementers asked to make the same change. What was
+missing was a review by someone other than the author, at the point the change was
+finished.
+
+Rules: review each finished change against the project's record -- docs, history,
+outside sources -- not only against its diff. A mode that skips work must give the
+same answer as the mode that does it. A fallback to a different source changes the
+results.
+
+-> `r-code-review:change-review` + `r-code-review:intent-reviewer`,
+`landis-ii-dev:change-review` + `landis-ii-dev:intent-reviewer`
+
 ---
 
 ## What the record says about AI-assisted work specifically

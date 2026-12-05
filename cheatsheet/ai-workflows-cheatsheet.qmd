@@ -36,12 +36,14 @@ stopifnot(identical(lic$holder, mk$owner))
 
 labels <- list(
   ## -- skills ------------------------------------------------------------
+  "r-code-review/skill/change-review" = "before calling work done",
   "r-code-review/skill/verification-method" = "before you claim it works",
   "r-geospatial/skill/raster-scale-and-memory" = "raster too big for RAM",
   "r-geospatial/skill/spatial-io-and-crs" = "pointers do not serialise",
   "r-geospatial/skill/vector-geometry-hygiene" = "empty polygons, slivers",
   "r-landis-ii/skill/landis-inputs" = "before a LANDIS run",
   "r-landis-ii/skill/landis-outputs" = "reading a LANDIS map",
+  "landis-ii-dev/skill/change-review" = "before a LANDIS-II PR",
   "r-package-dev/skill/package-change-workflow" = "a package you maintain",
   "r-package-dev/skill/package-conventions" = "before air or document()",
   "r-package-dev/skill/package-dependencies" = "no visible global function",
@@ -72,9 +74,11 @@ labels <- list(
   "r-bundle-targets/bundle" = "research, plus targets",
   ## -- review subagents --------------------------------------------------
   "r-code-review/agent/dependency-auditor" = "an undeclared symbol",
+  "r-code-review/agent/intent-reviewer" = "a reversed decision",
   "r-code-review/agent/run-forensics" = "a failed or odd run",
   "r-code-review/agent/spatial-correctness-reviewer" = "CRS and geometry bugs",
   "r-targets/agent/pipeline-invalidation-auditor" = "silently stale targets",
+  "landis-ii-dev/agent/intent-reviewer" = "guide, upstream, seeds",
   ## -- hooks -------------------------------------------------------------
   "r-package-dev/hook/check-doc-sync.sh" = "roxygen ahead of man/",
   "r-package-dev/hook/guard-news-dev-heading.sh" = "a numbered NEWS heading",
@@ -104,6 +108,7 @@ plugin_for <- c(
   "r-geospatial" = "GIS and spatial analysis",
   "r-spades" = "SpaDES modules",
   "r-landis-ii" = "LANDIS-II integration",
+  "landis-ii-dev" = "LANDIS-II C# development",
   "r-reporting" = "reports and provenance",
   "r-code-review" = "software review"
 )
@@ -111,6 +116,7 @@ plugin_for <- c(
 by_project <- list(
   "R package" = "core, package-dev, code-review",
   "{targets} pipeline" = "core, targets, code-review",
+  "LANDIS-II C# code" = "landis-ii-dev",
   "Spatial / GIS" = "core, geospatial",
   "produces reports" = "add reporting"
 )
@@ -160,6 +166,7 @@ session_report <- c(
   "the host, and whether it is a controller",
   "the project policy that loaded, if any",
   "the rule: fix the root cause, at file:line",
+  "the rule: review finished work before commit",
   "long runs already going, marked as not yours",
   "running containers and detached screens",
   "the branch, and changes that predate the session",
@@ -167,14 +174,15 @@ session_report <- c(
 )
 
 ## Skill names, so the panel can set them in the code face. Every one is a real
-## skill: the first five are third-party (superpowers, r-lib, quarto), the last is
-## the one here that replaces superpowers' finishing-a-development-branch.
+## skill. change-review and package-change-workflow are this marketplace's; the
+## latter replaces superpowers' finishing-a-development-branch. The rest are
+## third-party (superpowers, r-lib, quarto).
 companions <- list(
   "plan" = "brainstorming, writing-plans",
   "implement" = "r-package-development, quarto-authoring",
   "debug" = "systematic-debugging",
   "verify" = "verification-before-completion",
-  "review" = "receiving-code-review",
+  "review" = "change-review, receiving-code-review",
   "release" = "package-change-workflow"
 )
 
@@ -287,7 +295,8 @@ n_bundle <- sum(inv$kind == "bundle")
 
 ## Core first, then the domains in rough order of how often they apply.
 skill_order <- c("r-project-core", "r-targets", "r-geospatial", "r-package-dev",
-                 "r-reporting", "r-spades", "r-landis-ii", "r-code-review")
+                 "r-reporting", "r-spades", "r-landis-ii", "landis-ii-dev",
+                 "r-code-review")
 stopifnot(setequal(skill_order, unique(inv$plugin[inv$kind == "skill"])))
 
 plugin_counts <- function(p) {
@@ -308,7 +317,7 @@ emit(
 )
 emit(
   "#titlebar(", typ_str(mk$name), ", ",
-  typ_str("for R research software"), ", ",
+  typ_str("for R research and LANDIS-II"), ", ",
   typ_str(paste0(
     "v", mk$version, "  |  ", length(content_plugins), " plugins, ", n_bundle,
     " bundles   |   ", n_skill, " skills   |   ", n_hook, " hooks   |   ", n_agent, " agents"
@@ -380,7 +389,11 @@ col_b <- c(
   panel_body(vapply(
     inv$id[inv$kind == "agent"],
     function(id) {
-      paste0("mono(", typ_str(sub("^.*/", "", id)), "), note(", typ_str(labels[[id]]), ")")
+      ## Two plugins may ship an agent of the same name; show those qualified.
+      bare <- sub("^.*/", "", inv$id[inv$kind == "agent"])
+      nm <- sub("^.*/", "", id)
+      if (sum(bare == nm) > 1L) nm <- paste0(sub("/.*$", "", id), ":", nm)
+      paste0("mono(", typ_str(nm), "), note(", typ_str(labels[[id]]), ")")
     },
     character(1L)
   )),
@@ -390,12 +403,10 @@ col_b <- c(
     paste0("stage(", typ_str(k), "), mono(", typ_str(companions[[k]]), ")")
   }, character(1L))),
   "#v(2pt)",
-  paste0("#notepara[#emph[Which third-party skills to pair with these, and which to ",
-         "avoid, is in docs/third-party.md.]]"),
+  "#notepara[#emph[What to pair with these, and avoid: docs/third-party.md.]]",
   "]",
-  paste0("#footnote-strip[#scoped = paths-scoped: the skill wakes only on matching files. ",
-         "/name = slash command only, never auto-invoked. Plugin counts are ",
-         "skills / hooks / subagents.]")
+  paste0("#footnote-strip[#scoped = paths-scoped, wakes only on matching files. ",
+         "/name = slash command only. Counts: skills / hooks / subagents.]")
 )
 
 emit("#cols2([", paste(col_a, collapse = "\n"), "], [", paste(col_b, collapse = "\n"), "])")
