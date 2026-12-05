@@ -74,6 +74,11 @@ for hj in plugins/*/hooks/hooks.json; do
     done
 done
 
+## ------------------------------------------------- synced guard copies --
+while IFS= read -r f; do
+  [ -n "$f" ] && err "$f" "differs from its r-project-core source (run .github/scripts/sync-shared-hooks.sh)"
+done < <(.github/scripts/sync-shared-hooks.sh --check || true)
+
 ## ------------------------------------------------------ skills and agents --
 for f in plugins/*/skills/*/SKILL.md; do
   dir="$(basename "$(dirname "$f")")"

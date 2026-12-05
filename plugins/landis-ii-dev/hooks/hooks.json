@@ -1,0 +1,69 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/scripts/guard-destructive.sh",
+            "timeout": 10,
+            "statusMessage": "Checking for destructive commands"
+          },
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/scripts/guard-process-ownership.sh",
+            "timeout": 10,
+            "statusMessage": "Checking process ownership"
+          },
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/scripts/guard-staging.sh",
+            "timeout": 10,
+            "statusMessage": "Checking git staging"
+          },
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/scripts/guard-credentials.sh",
+            "timeout": 15,
+            "statusMessage": "Checking for credentials"
+          },
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/scripts/guard-policy.sh",
+            "timeout": 10,
+            "statusMessage": "Checking project policy"
+          },
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/scripts/guard-host-names.sh",
+            "timeout": 15,
+            "statusMessage": "Checking for machine names"
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/scripts/guard-host-names.sh",
+            "timeout": 15,
+            "statusMessage": "Checking for machine names"
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/scripts/guard-mcp.sh",
+            "timeout": 10,
+            "statusMessage": "Checking MCP tool for writes"
+          }
+        ]
+      }
+    ]
+  }
+}

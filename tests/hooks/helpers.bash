@@ -6,6 +6,7 @@
 
 REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd)"
 CORE="$REPO_ROOT/plugins/r-project-core/scripts"
+LANDIS="$REPO_ROOT/plugins/landis-ii-dev/scripts"
 PKGDEV="$REPO_ROOT/plugins/r-package-dev/scripts"
 
 # Hermetic by default: no policy file is reachable unless a test creates one.
