@@ -1,11 +1,13 @@
 # Scenario cases for a LANDIS-II extension or library
 
-The cases go in the baseline-case PR: the runner and one folder per case. If
-the repo already has a testing folder, put `cases/` there, and set `CASES_DIR`
-in the CI workflow ([ci-reference.md](ci-reference.md)) to match.
+The cases go in the baseline-case PR: the runner and one folder per case, in
+`cases/` inside the repo's existing testing folder (`testing/`, `testings/`,
+`tests/` or another name), or in `testing/cases/` if the repo has none. Below,
+`<testing folder>` stands for that folder. Set `CASES_DIR` in the CI workflow
+([ci-reference.md](ci-reference.md)) to `<testing folder>/cases`.
 
 ```
-testing/cases/
+<testing folder>/cases/
   run-cases.ps1
   <name>/
     README.md        what the case shows; its expected result in one line
@@ -16,6 +18,16 @@ testing/cases/
                      them; exit-code.txt when the run is expected to stop
 ```
 
+- **Put the build under test under the console first.** `landis-ii-8.cmd`
+  runs the extension that is installed, not the branch. On Windows, either:
+  - install the PR's installer, from the CI run's artifacts
+    (`<extension>-pr<N>-<sha7>-setup`); or
+  - build the branch, keep a copy of the extension's DLL from
+    `C:\Program Files\LANDIS-II-v8\extensions`, copy the built DLL over it
+    (from an administrator prompt), and put the kept copy back when done.
+
+  Baseline outputs come the same way from the default branch's build, not
+  from the installed release, which can differ from it.
 - **Running one case on Windows** with the installed console: copy the case
   folder, leave out `expected/`, and in the copy run
   `landis-ii-8.cmd scenario.txt`. Then compare the outputs with the files in
@@ -23,11 +35,12 @@ testing/cases/
 - **Running every case** does the same for each folder:
 
   ```
-  powershell -ExecutionPolicy Bypass -File testing\cases\run-cases.ps1
+  powershell -ExecutionPolicy Bypass -File <testing folder>\cases\run-cases.ps1
   ```
 
   It needs only the installed console and Windows PowerShell, which every
-  Windows has. Add `-Case <name>` to run one case.
+  Windows has. Add `-Case <name>` (or `-Case <name>,<name>`) to run only those
+  cases; a name with no case folder is an error.
 - **What it compares.** The runner writes the console's exit code into the
   run's folder as `exit-code.txt`, and compares it with `expected/exit-code.txt`
   (0 when that file is absent). Text outputs (`.txt`, `.csv`, `.asc`) are
@@ -40,24 +53,27 @@ testing/cases/
   `1`, and the README quotes the error line. The fix commit changes it to `0`
   and adds the outputs the run now writes, so the change shows as a diff.
 
-## `testing/cases/run-cases.ps1`
+## `<testing folder>/cases/run-cases.ps1`
 
 Written for Windows PowerShell 5.1, which every Windows has, and for `pwsh`,
 which CI uses on Linux.
 
 ```powershell
-# testing/cases/run-cases.ps1
+# <testing folder>/cases/run-cases.ps1
 #
 # Runs each case in this folder with the LANDIS-II console and compares what
-# the run wrote with the case's expected/ folder.
+# the run wrote with the case's expected/ folder. Put the build under test
+# under the console first: install its installer, or copy its DLL into the
+# install's extensions folder.
 #
-#   powershell -ExecutionPolicy Bypass -File testing\cases\run-cases.ps1
-#   powershell -ExecutionPolicy Bypass -File testing\cases\run-cases.ps1 -Case <name>
+#   powershell -ExecutionPolicy Bypass -File <testing folder>\cases\run-cases.ps1
+#   powershell -ExecutionPolicy Bypass -File <testing folder>\cases\run-cases.ps1 -Case <name>,<name>
 #
 #   -Console  the console command (default landis-ii-8.cmd, which the LANDIS-II
 #             installer puts on PATH)
 #   -Out      where the runs go (default landis-ii-cases in the temp folder)
-#   -Case     run only the cases with these folder names
+#   -Case     run only the cases with these folder names; a name with no case
+#             folder is an error
 #
 # A case is a folder holding scenario.txt, its inputs and expected/. It runs in
 # a copy of the folder under -Out, without expected/. The console's exit code
@@ -75,9 +91,19 @@ param(
 if (-not (Get-Command $Console -ErrorAction SilentlyContinue)) {
   throw "no console command '$Console': install LANDIS-II, or pass -Console"
 }
-$cases = @(Get-ChildItem -LiteralPath $PSScriptRoot -Directory |
+## under -File, "-Case a,b" arrives as the one string "a,b"
+$Case = @($Case | ForEach-Object { $_ -split "," } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+$all = @(Get-ChildItem -LiteralPath $PSScriptRoot -Directory |
   Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName "scenario.txt") })
-if ($Case.Count -gt 0) { $cases = @($cases | Where-Object { $Case -contains $_.Name }) }
+$cases = $all
+if ($Case.Count -gt 0) {
+  $unknown = @($Case | Where-Object { @($all.Name) -notcontains $_ })
+  if ($unknown.Count -gt 0) {
+    "no case named: $($unknown -join ', '). Cases here: $(@($all.Name) -join ', ')"
+    exit 1
+  }
+  $cases = @($all | Where-Object { $Case -contains $_.Name })
+}
 if ($cases.Count -eq 0) { "no cases to run in $PSScriptRoot"; exit 0 }
 New-Item -ItemType Directory -Force -Path $Out | Out-Null
 "runs go to $Out"

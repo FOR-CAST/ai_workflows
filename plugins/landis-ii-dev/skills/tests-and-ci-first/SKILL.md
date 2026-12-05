@@ -17,8 +17,8 @@ CI.
 ## What to hand back
 
 The hand-back opens with these lines, in this order. A hand-back without a
-"Series" block, a "Fix commits" line, a "Run on Windows" line and all four
-"Files written" lines is not finished.
+"Series" block, a "Testing folder" line, a "Fix commits" line, both "Run on
+Windows" lines and all four "Files written" lines is not finished.
 
 ```
 Upstream:        <the searches run, and each matching issue or PR, or "none found">
@@ -26,11 +26,14 @@ Series:          <repo>, one series; merge order <...>
   0. Build PR:   <only if the repo misses the minimum standard (a)>
   1. CI PR:      <branch>: <the workflow, dependabot.yml, the scan>; changes nothing else
   2. Cases PR:   <branch>: <case runner and cases from the shipped examples>;
-                 expected outputs from the unchanged code
+                 expected outputs from the default branch's build
   3. Fix PR:     <branch>: merge after 2; no CI files; mergeable without 1
+Testing folder:  <the folder the cases go in, and why: the repo's own testing
+                 folder, or testing/ because it has none>
 Fix commits:     1. <case that records today's behaviour>: expected <...>
                  2. <the fix, and the expectation it changes>: expected <...>
-Run on Windows:  <the command that runs the case with the installed console>
+Run on Windows:  build:  <how the build under test goes under the installed console>
+                 case:   <the command that runs the case with the installed console>
 Files written:   case:      <the case's README.md and each input, with its path in the repo>
                  commits:   <the two fix commit messages>
                  PRs:       <a title and body for each PR in the series>
@@ -109,16 +112,16 @@ around it with local edits.
 
 ## 2. No CI: a CI PR that changes nothing else
 
-The workflow, Dependabot and the scan are in
-[references/ci-reference.md](references/ci-reference.md).
-The CI:
+The workflow and Dependabot are in
+[references/ci-reference.md](references/ci-reference.md), the scan in
+[references/portability-scan.md](references/portability-scan.md). The CI:
 
 - builds on Linux;
 - runs the shipped examples and test cases in the LANDIS-II image (`:latest`,
   digest logged) and diffs the outputs;
-- runs a comma-decimal locale check. In ci-reference.md it is off until the
-  core runs under such a locale: today the v8 console stops on the species
-  file first;
+- runs a comma-decimal locale check. ci-reference.md has the step, switched
+  off: in the v8 release image under a de_DE locale, the core stopped on the
+  species file before any extension ran (observed 2026-12-05);
 - uploads test outputs as artifacts;
 - builds the Windows installer for every PR (path-filtered), installs it on
   the Windows runner and runs the same cases with it, as
@@ -127,10 +130,9 @@ The CI:
 - uploads each PR's installer as a downloadable artifact, named with the PR
   number and the short SHA, so maintainers can test without building and can
   tell installers apart;
-- offers a by-hand run that merges a list of the repo's open PRs and builds one
-  installer from them, as LANDIS-II-Foundation/Extension-Dynamic-Fire-System#21
-  does. Changes are slow to be accepted, and maintainers often test several at
-  once;
+- offers a by-hand run that merges a list of the repo's open PRs (for example
+  `101 102`) and builds one installer from them. Changes are slow to be
+  accepted, and maintainers often test several at once;
 - uses current action major versions, with Dependabot for actions;
 - runs the repo's own download script, then checks that every HintPath target
   exists;
@@ -146,7 +148,8 @@ runs on the contributor's own copy of the repo.
 
 If the repo has a testing folder (such as `testing/`, `testings/` or
 `tests/`), the cases go in `<that folder>/cases/<name>/`; otherwise in
-`testing/cases/<name>/`. Each case is a folder:
+`testing/cases/<name>/`. Paths in the references write it as
+`<testing folder>`. Each case is a folder:
 
 ```
 <name>/
@@ -156,6 +159,11 @@ If the repo has a testing folder (such as `testing/`, `testings/` or
   expected/      the outputs the check compares; exit-code.txt for a run that stops
 ```
 
+- **The build under test goes under the console first.** `landis-ii-8.cmd`
+  runs the installed extension, not the branch. Either install the PR's
+  installer (the CI run's artifact), or keep a copy of the extension's DLL in
+  `C:\Program Files\LANDIS-II-v8\extensions`, copy the built DLL over it, and
+  put the kept copy back afterwards.
 - **On Windows, with the installed console:** in a copy of the case folder,
   `landis-ii-8.cmd scenario.txt`, then compare the outputs with `expected/`.
   `run-cases.ps1` from [references/cases.md](references/cases.md) does this
@@ -167,8 +175,9 @@ If the repo has a testing folder (such as `testing/`, `testings/` or
   that has to compute something is written in a language the maintainers read:
   the repo's own, or the one the maintainer asks for. No LANDIS-II developer
   should need a tool they do not already use.
-- **Baseline outputs come from the unchanged code.** If the maintainer has
-  test files, CI runs them too.
+- **Baseline outputs come from the unchanged code:** the default branch's
+  build, put under the console the same way, not the installed release. If
+  the maintainer has test files, CI runs them too.
 
 ## 4. The fix, as two commits
 
@@ -176,7 +185,8 @@ If the repo has a testing folder (such as `testing/`, `testings/` or
    stops, `expected/exit-code.txt` holds `1` and the README quotes the error
    line.
 2. The second applies the fix and updates the expectation (`0`, and the
-   outputs the run now writes), so the change shows as a diff.
+   outputs the run now writes, with the fixed build under the console), so
+   the change shows as a diff.
 
 Every other case stays byte-identical. The PR states what it does not change.
 A fix already committed on one branch is rebuilt this way: a new branch from
@@ -202,6 +212,8 @@ Where tests and CI already exist, add a case to them and follow their layout.
 - Draft it for the contributor to review and post; do not post it yourself.
   Do not offer to post it either: the contributor posts. Pushing a branch is
   posting.
+- A draft names no fork and no organisation other than LANDIS-II-Foundation,
+  even when a PR it read links one.
 - End every drafted issue, PR and comment with the assistant's attribution line.
   For Claude Code it is:
   `Generated with [Claude Code](https://claude.com/claude-code)`
