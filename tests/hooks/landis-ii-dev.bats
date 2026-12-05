@@ -1,6 +1,7 @@
 #!/usr/bin/env bats
 
 load helpers
+bats_require_minimum_version 1.5.0 # run !
 
 setup() {
   isolate_project
@@ -51,8 +52,9 @@ setup() {
   [[ "$output" == *guard-mcp.sh* ]]
 }
 
-## The CI reference embeds portability-scan.sh between two marker lines.
-REF=plugins/landis-ii-dev/skills/tests-and-ci-first/references/ci-reference.md
+## tests-and-ci-first's scan reference embeds portability-scan.sh between two
+## marker lines.
+REF=plugins/landis-ii-dev/skills/tests-and-ci-first/references/portability-scan.md
 
 # copy_plugins: a copy of plugins/ under $BATS_TEST_TMPDIR/root
 copy_plugins() {
@@ -60,14 +62,14 @@ copy_plugins() {
   cp -a "$REPO_ROOT/plugins/." "$BATS_TEST_TMPDIR/root/plugins/"
 }
 
-@test "sync writes the scan into the CI reference's block" {
+@test "sync writes the scan into the scan reference's block" {
   copy_plugins
   r="$BATS_TEST_TMPDIR/root/$REF"
   ## empty the block, keeping both marker lines
   awk '$0 == "# <<< portability-scan.sh" { skip = 0 } !skip { print }
        $0 == "# >>> portability-scan.sh" { skip = 1 }' "$r" >"$r.new"
   mv "$r.new" "$r"
-  ! cmp -s "$r" "$REPO_ROOT/$REF"
+  run ! cmp -s "$r" "$REPO_ROOT/$REF"
   run "$SYNC" --root "$BATS_TEST_TMPDIR/root"
   [ "$status" -eq 0 ]
   [[ "$output" == *"synced $REF (portability-scan.sh block)"* ]]

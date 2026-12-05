@@ -2,8 +2,9 @@
 # Keep shared files in landis-ii-dev byte-identical to their sources:
 #  - the guard scripts, copied from r-project-core: each plugin must run on its
 #    own, so it carries copies;
-#  - portability-scan.sh, embedded in the tests-and-ci-first CI reference between
-#    the lines "# >>> portability-scan.sh" and "# <<< portability-scan.sh".
+#  - portability-scan.sh, embedded in tests-and-ci-first's references/
+#    portability-scan.md between the lines "# >>> portability-scan.sh" and
+#    "# <<< portability-scan.sh".
 #
 #   sync-shared-hooks.sh [--check] [--root DIR]
 #
@@ -39,7 +40,7 @@ PAIRS=(
 ## One line per block: <source file> <target file>. The target holds the source,
 ## byte for byte, between the lines "# >>> <source name>" and "# <<< <source name>".
 BLOCKS=(
-  "plugins/landis-ii-dev/scripts/portability-scan.sh plugins/landis-ii-dev/skills/tests-and-ci-first/references/ci-reference.md"
+  "plugins/landis-ii-dev/scripts/portability-scan.sh plugins/landis-ii-dev/skills/tests-and-ci-first/references/portability-scan.md"
 )
 
 ## marker_line <file> <line>: the number of the one line in <file> that is exactly
