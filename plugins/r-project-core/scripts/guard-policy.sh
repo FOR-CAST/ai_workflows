@@ -98,8 +98,10 @@ if [ "${#controllers[@]}" -gt 0 ]; then
     grep -Eq '^ *ssh ' <<<"$n" && break
     ## a memory-capped scope is the sanctioned way to run something here
     grep -Eq 'systemd-run +--user +--scope[^;|&]*MemoryMax=' <<<"$n" && break
+    ## defaults: pipelines, renders, package tests and checks, source builds, .NET
+    ## builds, LANDIS-II runs (dotnet, landis-ii-N, apptainer/singularity), and data reads
     heavy="$(policy_list '.heavyCommands' | paste -sd'|' -)"
-    [ -z "$heavy" ] && heavy='tar_make\(|quarto +render|quarto_render|rmarkdown::render|devtools::(check|test|install|build)|testthat::test_|R +CMD +(check|build|INSTALL)|rcmdcheck::|renv::(install|restore|rebuild)|pak::|DEoptim|simInitAndSpades|spades\(|docker +run|sf::st_read|st_read\(|fread\(|rasterize\(|download\.file'
+    [ -z "$heavy" ] && heavy='tar_make\(|quarto +render|quarto_render|rmarkdown::render|devtools::(check|test|install|build)|testthat::test_|R +CMD +(check|build|INSTALL)|rcmdcheck::|renv::(install|restore|rebuild)|pak::|DEoptim|simInitAndSpades|spades\(|docker +run|sf::st_read|st_read\(|fread\(|rasterize\(|download\.file|dotnet +(build|test|publish)|Landis\.Console|landis-ii-[0-9]+(\.cmd)?|apptainer +(run|exec)|singularity +(run|exec)'
     if grep -Eq "$heavy" <<<"$n"; then
       deny "BLOCKED: '$host' is a control node, and this command is heavy compute.
 
@@ -107,8 +109,8 @@ Running builds, renders, simulations or checks here has repeatedly exhausted the
 control node's memory and killed the user's interactive session along with the
 scheduler.
 
-Heavy includes package tests and checks, source builds, renders, and large data
-reads -- not only pipeline runs.
+Heavy includes package tests and checks, source builds, .NET builds, LANDIS-II
+runs, renders, and large data reads -- not only pipeline runs.
 
 Dispatch it to a compute node instead:
   ssh <compute-node> 'bash -s' < script.sh

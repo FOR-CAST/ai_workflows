@@ -158,6 +158,27 @@ setup() {
   [ "$(decision)" = none ]
 }
 
+@test ".NET builds and LANDIS-II runs are heavy on a control node" {
+  with_policy "{\"controllerHosts\": [\"$(hostname -s)\"]}"
+  for c in \
+    'dotnet build -c Release' \
+    'dotnet test' \
+    'dotnet publish' \
+    'dotnet Landis.Console.dll scenario.txt' \
+    'landis-ii-8.cmd scenario.txt' \
+    'apptainer exec landis.sif true' \
+    'singularity run landis.sif'; do
+    bash_hook "$G" "$c"
+    [ "$(decision)" = deny ] || { echo "not denied: $c" >&2; false; }
+  done
+}
+
+@test ".NET builds are allowed on a host not in controllerHosts" {
+  with_policy '{"controllerHosts": ["some-other-host"]}'
+  bash_hook "$G" 'dotnet build -c Release'
+  [ "$(decision)" = none ]
+}
+
 ## ---------------------------------------------------------- R binary pin --
 
 @test "rBinary advises on a bare Rscript and is silent on the pinned one" {
