@@ -145,3 +145,77 @@ ask_user() {
     permissionDecisionReason: $r}}'
   exit 0
 }
+
+# hook_once <payload> <key>: 0 when this caller should act, 1 when another copy of
+# the same hook already has for this tool call.
+# When two plugins that ship the same guard are both enabled, Claude Code runs both
+# copies in parallel for one tool call. Each copy tries to create a lock directory
+# named for the session, the tool call and the guard; only the first mkdir wins.
+# A SessionStart payload has no tool_use_id, so a key starting "session-shared-"
+# locks by session and key alone (the caller puts the source and the minute in it).
+# No lock, so act, when jq is missing, the payload is empty or not JSON, or it has
+# no session_id, or neither a tool_use_id nor a session-shared key.
+hook_once() {
+  local payload="$1" key="$2" sid tid base name
+  command -v jq >/dev/null 2>&1 || return 0
+  sid="$(jq -r '.session_id // empty' <<<"$payload" 2>/dev/null)" || return 0
+  [ -n "$sid" ] || return 0
+  case "$key" in
+    session-shared-*) name="$key" ;;
+    *)
+      tid="$(jq -r '.tool_use_id // empty' <<<"$payload" 2>/dev/null)" || return 0
+      [ -n "$tid" ] || return 0
+      name="${tid}-${key}"
+      ;;
+  esac
+  # ids become path parts: refuse anything that could leave the lock directory
+  case "$sid$name" in */* | *..*) return 0 ;; esac
+  base="${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/claude-hook-once-$(id -u)"
+  [ -n "$base" ] || return 0
+  mkdir -p "$base" 2>/dev/null && chmod 700 "$base" 2>/dev/null || return 0
+  find "$base" -mindepth 1 -maxdepth 1 -type d -mmin +1440 -exec rm -rf {} + 2>/dev/null
+  mkdir -p "$base/$sid" 2>/dev/null || return 0
+  mkdir "$base/$sid/$name" 2>/dev/null
+}
+
+# session_shared_lines <skill>: the SessionStart lines every plugin that ships a
+# session script would otherwise print twice: host, jq warning, role, policy
+# status. <skill> is the project-policy skill to name when there is no policy file.
+session_shared_lines() {
+  local host root pf role c
+  root="$(repo_root)"
+  host="$(hostname -s 2>/dev/null || echo unknown)"
+
+  echo "## Machine and project state (read before running anything)"
+  echo
+  echo "Host: ${host}"
+
+  # The guards read their input and write their decisions with jq. Without it they
+  # find nothing to check and allow every call, with no sign that they are off.
+  if ! command -v jq >/dev/null 2>&1; then
+    echo
+    echo "**WARNING: jq not found** -- the r-project-core guards (and r-package-dev's) read"
+    echo "their input with jq, so without it they allow everything. Install jq and restart."
+  fi
+
+  role="unspecified"
+  while read -r c; do [ "$c" = "$host" ] && role="CONTROL NODE"; done < <(policy_list '.controllerHosts')
+  if [ "$role" = "CONTROL NODE" ]; then
+    echo "Role: **CONTROL NODE** -- do NOT run builds, renders, simulations or checks here."
+    echo "      Dispatch heavy work to a compute node (ssh) or via the project's launcher."
+  else
+    pf="$(policy_file 2>/dev/null || true)"
+    [ -n "$pf" ] && echo "Role: compute/dev node (not listed in controllerHosts)."
+  fi
+
+  pf="$(policy_file 2>/dev/null || true)"
+  if [ -n "$pf" ]; then
+    echo
+    echo "Project policy (${pf#"$root"/}):"
+    jq -r 'to_entries[] | "  - \(.key): \(.value|tostring)"' "$pf" 2>/dev/null
+  else
+    echo
+    echo "No policy file (.claude/r-project-policy.json or .claude/landis-ii-policy.json) found -- policy-driven guards are inactive."
+    echo "Run /$1 to create one."
+  fi
+}

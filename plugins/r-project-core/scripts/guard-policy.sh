@@ -17,7 +17,9 @@
 set -uo pipefail
 . "$(dirname "$0")/_policy.sh"
 
-cmd="$(cat | jq -r '.tool_input.command // empty' 2>/dev/null)"
+payload="$(cat)"
+hook_once "$payload" "$(basename "$0")" || exit 0
+cmd="$(jq -r '.tool_input.command // empty' <<<"$payload" 2>/dev/null)"
 [ -z "$cmd" ] && exit 0
 n=" $(printf '%s' "$cmd" | tr '\n' ';' | tr -s '[:space:]' ' ') "
 

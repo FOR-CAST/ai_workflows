@@ -31,6 +31,7 @@ set -f # the lists hold regex fragments: never expand them as file globs
 
 payload="$(cat)"
 [ -z "$payload" ] && exit 0
+hook_once "$payload" "$(basename "$0")" || exit 0
 
 nl='
 '

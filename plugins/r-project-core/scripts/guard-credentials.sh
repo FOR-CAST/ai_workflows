@@ -33,6 +33,7 @@ set -uo pipefail
 . "$(dirname "$0")/_policy.sh"
 
 payload="$(cat)"
+hook_once "$payload" "$(basename "$0")" || exit 0
 cmd="$(printf '%s' "$payload" | jq -r '.tool_input.command // empty' 2>/dev/null)"
 [ -z "$cmd" ] && exit 0
 cwd="$(printf '%s' "$payload" | jq -r '.cwd // empty' 2>/dev/null)"
