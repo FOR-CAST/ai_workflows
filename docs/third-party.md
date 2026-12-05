@@ -52,10 +52,11 @@ so put "plans and specs go in `_tmp/`, uncommitted" in the project `CLAUDE.md`.
 
 | Use | From | When | Mind |
 | --- | --- | --- | --- |
-| `r-code-review` agents | here | spatial, dependency, run-failure review; `r-targets` adds the staleness auditor | first choice for research code |
-| `/code-review` | built-in | general bugs on the diff or a PR | `--comment` publishes |
+| `r-code-review` agents | here | spatial, dependency, run-failure and intent review; `r-targets` adds the staleness auditor | first choice for research code |
+| `/code-review` | built-in | general bugs on the diff or a PR | `--comment` publishes. `change-review` (in `r-code-review` and `landis-ii-dev`) runs it at high effort beside an intent review |
 | `critical-code-reviewer` | `posit-dev@posit-dev-skills` | a collaborator's PR to your package | drafts, then pending review, then submit -- each on request; flags `df`/`x` naming in analysis code |
 | `receiving-code-review` | superpowers | acting on review feedback | verify each item before changing code |
+| `requesting-code-review` | superpowers | after a task or a feature, the same moment as `change-review` | its reviewer sees the diff and the context it is handed, not the history or docs; run `change-review` instead |
 | `/pr-review-toolkit:review-pr errors tests` | `pr-review-toolkit@claude-plugins-official` | silent `tryCatch()` / fallback hunting | agents assume JS and Sentry; ~6 KB of agent descriptions always loaded |
 | `/security-review` | built-in | before opening a repo to the public | on demand |
 

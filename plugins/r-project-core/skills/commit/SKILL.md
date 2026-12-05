@@ -16,6 +16,9 @@ full list; the short version is that if a sentence reads as generated, it is.
 
 ## 1. Look before staging
 
+A finished feature, fix or refactor goes through `change-review` (in `r-code-review`)
+before it is committed. If it has not, run it first, or tell the user it has not run.
+
 ```sh
 git status --porcelain
 git diff --stat

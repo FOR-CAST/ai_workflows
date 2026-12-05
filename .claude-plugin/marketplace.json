@@ -6,10 +6,23 @@
     "email": "achubaty@for-cast.ca"
   },
   "metadata": {
-    "description": "Agentic AI tooling for R-based research software: conventions, guardrails and review agents distilled from the histories of production simulation, geospatial and R-package projects.",
+    "description": "Agentic AI tooling for R-based research software and LANDIS-II development: conventions, guardrails and review agents distilled from the histories of production simulation, geospatial, R-package and LANDIS-II extension projects.",
     "version": "0.1.0"
   },
   "plugins": [
+    {
+      "name": "landis-ii-dev",
+      "source": "./plugins/landis-ii-dev",
+      "description": "Developing LANDIS-II extensions and libraries in C#/.NET, in a fork with pull requests to the upstream repository. Starts with a review of every finished change and every pull request: the diff reviewed for bugs, and the change checked against the user guide, upstream history, the maintainers' recent commits, the extension's version strings and shared random-number stream, and the extensions that consume a library.",
+      "category": "research-software",
+      "keywords": [
+        "landis-ii",
+        "csharp",
+        "dotnet",
+        "code-review",
+        "simulation"
+      ]
+    },
     {
       "name": "r-bundle-landis",
       "source": "./plugins/r-bundle-landis",
@@ -62,7 +75,7 @@
     {
       "name": "r-code-review",
       "source": "./plugins/r-code-review",
-      "description": "Read-only review subagents for the failure classes that research R code produces instead of errors: spatial correctness, dependency declaration, and failed or suspiciously clean runs. Plus the measure-against-an-independent-reference method these projects use to catch bugs that no test would have caught.",
+      "description": "Read-only review subagents for the failure classes that research R code produces instead of errors: spatial correctness, dependency declaration, failed or suspiciously clean runs, and changes that reverse a recorded decision. A change-review skill runs them with /code-review on every finished change. Plus the measure-against-an-independent-reference method these projects use to catch bugs that no test would have caught.",
       "category": "research-software",
       "keywords": [
         "r",

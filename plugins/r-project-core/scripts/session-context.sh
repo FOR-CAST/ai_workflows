@@ -57,6 +57,14 @@ echo "Fixing a defect: name the root cause as file:line before proposing a fix, 
 echo "where it lives -- in the package, with a regression test, not in the calling script."
 echo "A second workaround for one symptom means stop and find the cause (skill: root-cause-fixes)."
 
+# --- how finished work gets reviewed ----------------------------------------
+# The author of a change judges it against what they meant; a fresh reviewer reads
+# the project's record. Stated here because the step is skipped at the moment of
+# committing, when no skill is loaded.
+echo
+echo "Finished a feature, fix or refactor: before reporting it done or committing, run"
+echo "/code-review high and an intent review on it (skill: change-review)."
+
 # --- long-running work that is NOT ours -------------------------------------
 pats="$(policy_list '.longRunPatterns' | paste -sd'|' -)"
 [ -z "$pats" ] && pats='tar_make|DEoptim|spades|landis|Omniscape|julia'

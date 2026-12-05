@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "landis-ii-dev",
+  "displayName": "LANDIS-II Development",
+  "version": "0.1.0",
+  "description": "Developing LANDIS-II extensions and libraries in C#/.NET, in a fork with pull requests to the upstream repository. Starts with a review of every finished change and every pull request: the diff reviewed for bugs, and the change checked against the user guide, upstream history, the maintainers' recent commits, the extension's version strings and shared random-number stream, and the extensions that consume a library.",
+  "author": {
+    "name": "Alex Chubaty",
+    "email": "achubaty@for-cast.ca"
+  },
+  "repository": "https://github.com/FOR-CAST/ai_workflows",
+  "license": "MIT",
+  "keywords": [
+    "landis-ii",
+    "csharp",
+    "dotnet",
+    "code-review",
+    "simulation"
+  ]
+}

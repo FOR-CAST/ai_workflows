@@ -1,16 +1,17 @@
 # ai_workflows
 
-Standardized agentic AI tooling for R-based research software: Claude Code
-**skills**, **subagents** and **hooks**, packaged as a plugin marketplace.
+Standardized agentic AI tooling for R-based research software and LANDIS-II
+development: Claude Code **skills**, **subagents** and **hooks**, packaged as a plugin
+marketplace.
 
 The content is distilled from the git histories and session transcripts of a set of
-production research projects -- simulation pipelines, geospatial analyses and R
-packages. Everything here is general-purpose: the *lessons* are kept, the projects
+production research projects -- simulation pipelines, geospatial analyses, R
+packages and LANDIS-II extensions. Everything here is general-purpose: the *lessons* are kept, the projects
 they came from are not named.
 
 ## What is here
 
-Eight plugins, organized by the kind of work they support:
+Nine plugins, organized by the kind of work they support:
 
 | Plugin | For | Contents |
 | --- | --- | --- |
@@ -20,8 +21,9 @@ Eight plugins, organized by the kind of work they support:
 | **r-geospatial** | GIS / spatial analysis | terra and sf across process boundaries, geometry hygiene, large-raster strategies |
 | **r-spades** | SpaDES module development | the module metadata contract, `.inputObjects` timing, caching lessons |
 | **r-landis-ii** | LANDIS-II integration | input preflight validation, output-reading rules |
+| **landis-ii-dev** | LANDIS-II extension and library development (C#/.NET) | review of each finished change and each pull request against the user guide, upstream history, the shared random-number stream and version strings |
 | **r-reporting** | reports, provenance | writing for a stated audience (always asks who), summary-first structure, plain language; Quarto path traps, deriving numbers from the pipeline, manifests and receipts |
-| **r-code-review** | software review | three read-only review subagents, plus the verification method |
+| **r-code-review** | software review | four read-only review subagents; a change review that runs `/code-review` and an intent review on every finished change; the verification method |
 
 Skills load on demand, so they cost nothing until they are relevant. Several are
 scoped with `paths:` so they activate only when you are working on matching files.
