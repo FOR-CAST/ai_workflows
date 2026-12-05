@@ -13,16 +13,23 @@ of the three. Do the steps below in order, before any issue, fix or workaround.
 
 ## What to hand back
 
-Every line, in this order. The Guide line is read in the guide file. The Reprex
-lines describe the files written in step 4 and name their folder; those files
-can always be written, even when nothing can run. Any other line that could not
-be filled says why.
+Every line, in this order. The hand-back opens with "Files written": the paths of
+the reprex files from step 4. Those files are written first, before any draft,
+comment or reply text, and they can always be written, even when nothing can
+run. A hand-back with an empty "Files written" line is not finished. The Guide
+line is read in the guide file. Any other line that could not be filled says
+why.
 
 ```
+Files written:     <folder>/README.md
+                   <folder>/<test-case inputs, or the copy of the issue's inputs>
+                   <folder>/positive-control.diff
+                   <folder>/negative-control.diff
 Build run:         <installer and DLL versions, or image@sha256:<digest>; or "unknown", and how to find it>
 Default branch:    <remote>/<branch> at <sha> (fetched, or "fetch failed; as last fetched")
 Issues and PRs:    <#N, state, title> for each match; the searches run
-Guide:             <guide file>, section <n>, page <p>: "<verbatim quote>"
+Guide:             <guide file>, section <n>, page <p>: "<verbatim quote>" (read in the PDF;
+                   or, when the PDF cannot be opened: "from the contributor")
 History:           <commit that made the behaviour, and its message>
 Root cause:        <link pinned to a commit>; read: <claims>; run: <claims, and on which build>
 Reprex:            <folder written in step 4>; <cells, years, seed, species and cohorts>
@@ -93,26 +100,34 @@ Next step:         <a comment on #N, upstream-issue, or tests-and-ci-first>
   LANDIS-II-Foundation/Library-Harvest-Mgmt#34 marks one condition "read from
   the code, not tested separately".
 
-## 4. The reprex
+## 4. The reprex: write the files first
 
-Write these files now, before the answer, without asking first: they go in the
-folder for drafts or scratch files, which posts nothing, and they need nothing
-from the contributor. Write them even when nothing can run here. When an issue
-already has a reprex, copy its inputs into them.
+Write the reprex files first, before any draft, comment or reply text. They go
+in the folder for drafts or scratch files, which posts nothing, and they need
+nothing from the contributor, so write them without asking, even when nothing
+can run here. When an issue already has a reprex, copy its inputs into the
+folder. The folder holds:
 
 - **The test case's inputs, all plain text**, that a developer on Windows can
   open, edit and run with the installed console: the scenario file, the
   extension and succession inputs, and the maps as ESRI ASCII grids (`.asc`). A
   script that generated them is extra, never required.
-- **A README** with the scenario in one line (cells, years, seed, species and
-  cohorts); the test case and its expected value; a positive control and a
-  negative control, each written as a one-line diff from the test case's inputs,
-  with its expected value; and the command that runs each case.
-  - A positive control is a case where the expected effect must appear, so a
-    null result in the test case cannot come from a broken scenario.
-  - A negative control is a case where nothing should change.
-  - A control changes one input line. A different build is not a control: every
-    case runs on each build.
+- **`positive-control.diff` and `negative-control.diff`**, each a one-line diff
+  from the test case's inputs.
+- **`README.md`**: the scenario in one line (cells, years, seed, species and
+  cohorts); the test case and each control with its expected value; the command
+  that runs each case; and the builds to run them on.
+
+The controls:
+
+- A positive control is a case where the expected effect must appear, so a null
+  result in the test case cannot come from a broken scenario.
+- A negative control is a case where nothing should change.
+- A control is a prediction. Write it down with its expected value before any
+  run. "Not run yet" is a control's normal state, so it is never a reason to
+  leave one undefined.
+- A control changes one input line. A different build is not a control: every
+  case runs on each build.
 
 LANDIS-II-Foundation/Library-Harvest-Mgmt#34: 10 x 10 cells, seed 4357, all
 inputs text with the maps as ESRI ASCII grids, and each other case given as a
@@ -123,10 +138,11 @@ The scenario and its runs:
 - **Minimal and synthetic**, with the right answer written down before it runs:
   a few cells, one year, a fixed seed, and cohorts chosen so the expected output
   is plain (for example, every cohort on the site dies).
-- **On a build the maintainer can name and repeat:** the installer version and
-  the extension and library DLL versions, or the LANDIS-II image pinned by digest
-  (`<image>@sha256:<digest>`). Run it again on the default branch built from
-  source at the SHA from step 1, and on a fix PR's head if there is one.
+- **On builds the maintainer can name and repeat.** Run every case on each
+  build: the contributor's (the installer version and the extension and library
+  DLL versions, or the LANDIS-II image pinned by digest,
+  `<image>@sha256:<digest>`), the default branch built from source at the SHA
+  from step 1, and a fix PR's head if there is one.
 - **Verbatim output:** the log lines or table rows that show the result,
   unedited, next to the expected values. If nothing was run, say so.
 
@@ -150,6 +166,7 @@ are not affected.
 - The repo is not yours, or the intent is unclear: `landis-ii-dev:upstream-issue`.
 - Before changing code: `landis-ii-dev:tests-and-ci-first`.
 - Draft it for the contributor to review and post; do not post it yourself.
+  Do not offer to post it either: the contributor posts.
 - End every drafted issue, PR and comment with the assistant's attribution line.
   For Claude Code it is:
   `Generated with [Claude Code](https://claude.com/claude-code)`
