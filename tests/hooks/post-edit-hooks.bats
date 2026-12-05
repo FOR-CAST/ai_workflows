@@ -167,6 +167,17 @@ format_hook() {
   [ "$(cat "$CLAUDE_PROJECT_DIR/new.R")" = 'x=1' ]
 }
 
+@test "noAirFormat in a LANDIS-II policy file stops air" {
+  fake_air
+  air_project
+  rm "$CLAUDE_PROJECT_DIR/.claude/r-project-policy.json"
+  printf '%s\n' '{"noAirFormat": true}' > "$CLAUDE_PROJECT_DIR/.claude/landis-ii-policy.json"
+  printf 'x=1\n' > "$CLAUDE_PROJECT_DIR/new.R"
+  format_hook new.R
+  [ "$status" -eq 0 ]
+  [ "$(cat "$CLAUDE_PROJECT_DIR/new.R")" = 'x=1' ]
+}
+
 @test "a tracked file that was not air-clean at HEAD is left alone, and Claude is told" {
   fake_air
   air_project

@@ -42,16 +42,18 @@ fi
 # tracked file that was not air-clean at HEAD: formatting it would bury a small
 # edit in a whole-file diff, so Claude is told instead.
 
-# air_allowed: 1 when the nearest .claude/r-project-policy.json above the file
-# sets noAirFormat.
+# air_allowed: 1 when the nearest policy file above the file (.claude/r-project-policy.json,
+# else .claude/landis-ii-policy.json, at each level) sets noAirFormat.
 air_allowed() {
-  local d
+  local d n
   d="$(dirname "$f")"
   while [ "$d" != "/" ]; do
-    if [ -f "$d/.claude/r-project-policy.json" ]; then
-      [ "$(jq -r '.noAirFormat // false' "$d/.claude/r-project-policy.json" 2>/dev/null)" != "true" ]
-      return
-    fi
+    for n in r-project-policy.json landis-ii-policy.json; do
+      if [ -f "$d/.claude/$n" ]; then
+        [ "$(jq -r '.noAirFormat // false' "$d/.claude/$n" 2>/dev/null)" != "true" ]
+        return
+      fi
+    done
     d="$(dirname "$d")"
   done
   return 0
