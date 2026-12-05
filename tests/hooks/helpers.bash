@@ -89,3 +89,109 @@ reason() {
 context() {
   jq -r '.hookSpecificOutput.additionalContext // empty' <<<"$output"
 }
+
+# fixture_git DIR ARGS...: git inside a throwaway fixture repo, with a test identity
+fixture_git() {
+  local d="$1"
+  shift
+  git -C "$d" -c user.name=t -c user.email=t@example.invalid -c commit.gpgsign=false "$@"
+}
+
+# make_landis_repo DIR: a LANDIS-II extension in a git repo, committed on branch
+# main, in which portability-scan.sh finds nothing. File names carry spaces, as in
+# real extensions ("deploy/installer/Dynamic Fire 4.iss").
+make_landis_repo() {
+  local d="$1"
+  mkdir -p "$d/src/lib" "$d/deploy/installer" "$d/tests"
+  cat >"$d/src/Magic Harvest.csproj" <<'XML'
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <AssemblyName>Landis.Extension.MagicHarvest-v1</AssemblyName>
+    <Version>1.2</Version>
+    <AssemblyVersion>1.2.0.0</AssemblyVersion>
+    <FileVersion>1.2.0</FileVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Landis.Core" Version="3.0.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="Landis.Library.UniversalCohorts-v2">
+      <HintPath>lib\Landis.Library.UniversalCohorts-v2.dll</HintPath>
+    </Reference>
+    <Reference Include="Landis.Library.Parameters-v2">
+      <HintPath>lib\Landis.Library.Parameters-v2.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>
+XML
+  cat >"$d/src/lib/support_libs_download.ps1" <<'PS1'
+# LANDIS-II support libraries
+$master = "https://github.com/LANDIS-II-Foundation/Support-Library-Dlls-v8/raw/main/"
+$dlls = "Landis.Library.UniversalCohorts-v2.dll",
+"Landis.Library.Parameters-v2.dll"
+foreach ($item in $dlls) {
+  try {
+    Invoke-WebRequest -uri ($master + $item) -Outfile $item -ErrorAction Stop
+    $item + " downloaded"
+  }
+  catch {
+    "Unable to download " + $item + ": " + $_.Exception.Message
+    exit 1
+  }
+}
+PS1
+  cat >"$d/deploy/installer/Magic Harvest 1.iss" <<'ISS'
+#define CoreRelease "LANDIS-II-V8"
+#define AppVersion "1.2"
+#define BuildDir "..\..\src\bin\Release\netstandard2.0"
+#define ExtDir "C:\Program Files\LANDIS-II-v8\extensions"
+#define AppDir "C:\Program Files\LANDIS-II-v8"
+#define LandisPlugInDir "C:\Program Files\LANDIS-II-v8\plug-ins-installer-files"
+
+[Files]
+Source: {#BuildDir}\Landis.Extension.MagicHarvest-v1.dll; DestDir: {#ExtDir}; Flags: replacesameversion
+Source: {#BuildDir}\Landis.Library.UniversalCohorts-v2.dll; DestDir: {#ExtDir}; Flags: uninsneveruninstall replacesameversion
+Source: {#BuildDir}\Landis.Library.Parameters-v2.dll; DestDir: {#ExtDir}; Flags: uninsneveruninstall replacesameversion
+#define InfoTxt "Magic Harvest 1.txt"
+Source: {#InfoTxt}; DestDir: {#LandisPlugInDir}
+ISS
+  cat >"$d/deploy/installer/Magic Harvest 1.txt" <<'TXT'
+LandisData  Extension
+
+Name        "Magic Harvest"
+Version     "1.2"
+Type        disturbance:harvest
+Assembly    Landis.Extension.MagicHarvest-v1
+Class       Landis.Extension.MagicHarvest.PlugIn
+CoreVersion 8.0
+TXT
+  cat >"$d/NuGet.Config" <<'XML'
+<?xml version="1.0" encoding="utf-8"?>
+<configuration>
+  <packageSources>
+    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+    <add key="landis-ii-v8" value="https://www.myget.org/F/landis-ii-v8/api/v3/index.json" />
+  </packageSources>
+</configuration>
+XML
+  cat >"$d/src/PlugIn.cs" <<'CS'
+using System.IO;
+
+namespace Landis.Extension.MagicHarvest
+{
+    public class PlugIn
+    {
+        public static string LogPath(string dir, string name)
+        {
+            return Path.Combine(dir, name);
+        }
+    }
+}
+CS
+  printf '#!/usr/bin/env bash\nset -eu\necho "no cases yet"\n' >"$d/tests/run-cases.sh"
+  printf 'bin/\nobj/\nsrc/lib/*.dll\n' >"$d/.gitignore"
+  git -C "$d" init -q -b main
+  fixture_git "$d" add .
+  fixture_git "$d" commit -q -m "Clean LANDIS-II extension"
+}
