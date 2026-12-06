@@ -31,8 +31,12 @@ Build fix:      <the change that removes each departure, as its own change
 Until it lands: <how the contributor builds and tests meanwhile: the feature
                 branch starts from the build-fix branch, or from the default
                 branch when that builds; the build goes under the installed
-                console as in tests-and-ci-first, step 3>
+                console as in tests-and-ci-first, step 3>   (or "none needed")
 ```
+
+Draft the build-fix PR by `landis-ii-dev:upstream-pr`'s drafting rules,
+footer included. Draft it for the contributor to review and post; do not post
+it yourself.
 
 ## The minimum standard, item (a): a portable build
 
@@ -46,7 +50,10 @@ holds the scan, items (b) to (d), and the CI that checks them):
   folder or a machine path (`build-writes-install-dir`);
 - no committed DLLs in project folders (`committed-dll`);
 - `NuGet.Config` lists the feeds the restore needs (`nuget-feed-missing`);
-- the settings the Linux build needs are set;
+- the build settings the LANDIS-II image builds patch are set in the project:
+  `GenerateRuntimeConfigurationFiles` `true` and
+  `AppendTargetFrameworkToOutputPath` `false`, with the installer script's
+  build folder to match (no scan kind);
 - paths in code are built with `Path.Combine`, never `"\\"` (`path-concat`);
 - file names in code match the files exactly in case (no scan kind: compare
   them by hand);
@@ -59,7 +66,10 @@ A repo that misses an item is below the minimum standard. Fix the item at the
 source, as its own change ahead of the feature or fix. A local workaround
 leaves the next clone and CI broken, and ends up in the feature PR or lost:
 an uncommitted `.csproj` edit, a `Directory.Build.props` or `.targets`
-override, or a DLL copied in by hand. The image builds in
+override, or a DLL copied in by hand. Restoring the file in the working tree,
+by checkout, edit or write, is that uncommitted edit too, even when it holds
+the fix: a commit or revert that cannot be made here goes to the contributor
+as a patch or a command. The image builds in
 LANDIS-II-Foundation/Tool-Docker-Apptainer patch these departures as a
 safeguard; a repo that needs the patches is still below the standard.
 
@@ -151,6 +161,7 @@ safeguard; a repo that needs the patches is still below the standard.
 
 | Error, as printed | Cause | Rule |
 | --- | --- | --- |
+| `NU1101: Unable to find package 'PackageId'. No packages exist with this id in source(s): sourceA, sourceB, sourceC` | No `NuGet.Config` lists a LANDIS-II feed (`nuget-feed-missing`) | Package feeds |
 | `error NU1102: Unable to find package Landis.Core with version (>= 3.0.1)` | `NuGet.Config` does not list the `landis-ii-v8` feed | Package feeds |
 | `MSB3245: Could not resolve this reference. Could not locate the assembly "<name>". ...` (a warning), then `error CS0246: The type or namespace name '<type>' could not be found (are you missing a using directive or an assembly reference?)` or `error CS0234: The type or namespace name '<name>' does not exist in the namespace '<namespace>' (are you missing an assembly reference?)` | The DLL the HintPath names is not there. Read the download script's output before the compiler's: a common script catches the error, prints `Unable to download file from <dll>` and exits 0. Or the script never fetches that DLL, or the HintPath points outside the repo | HintPaths; Support DLLs |
 | `MSB3073: The command "xcopy ..." exited with code <n>.` | A PostBuild step runs a Windows command or copies into an install folder | Item (a) |
@@ -162,3 +173,4 @@ safeguard; a repo that needs the patches is still below the standard.
 | "Keep the quick `.csproj` fix uncommitted, so the Windows setup on the branch isn't affected" | An install-folder HintPath and a PostBuild copy are not a Windows setup. They build only where that folder exists, and the copy writes over the installed extension on every build. Windows builds from the lib folder like Linux does. Fix it as its own change, ahead of the feature. |
 | "The local `.csproj` edit is probably the right fix" | The right edit, made locally, leaves the repo broken for the next clone and CI, and lands in the feature PR or is lost. Commit it as the build fix. |
 | "A `Directory.Build.targets` or property override keeps the repo untouched" | That is the same local workaround in another file. |
+| "The revert was refused, so I'll restore the file directly" | That is the uncommitted `.csproj` edit. Hand the revert over as a commit or a command for the contributor. |
