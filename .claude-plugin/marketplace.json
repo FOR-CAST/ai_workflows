@@ -13,7 +13,7 @@
     {
       "name": "landis-ii-dev",
       "source": "./plugins/landis-ii-dev",
-      "description": "Developing LANDIS-II extensions and libraries in C#/.NET, in a fork with pull requests to the upstream repository. Starts with a review of every finished change and every pull request: the diff reviewed for bugs, and the change checked against the user guide, upstream history, the maintainers' recent commits, the extension's version strings and shared random-number stream, and the extensions that consume a library.",
+      "description": "Developing LANDIS-II extensions and libraries in C#/.NET, in a fork with pull requests to the upstream repository. Holds a review of every finished change and every pull request, and skills for analysing a defect, writing an upstream issue and pull request, writing the test and CI first, and .NET build conventions.",
       "category": "research-software",
       "keywords": [
         "landis-ii",
@@ -26,7 +26,7 @@
     {
       "name": "r-bundle-landis",
       "source": "./plugins/r-bundle-landis",
-      "description": "The r-bundle-research set plus r-landis-ii, for a project that writes LANDIS-II inputs and reads its outputs. Add r-bundle-targets alongside when the runs are driven from a {targets} pipeline.",
+      "description": "The r-bundle-research set plus r-landis-ii and landis-ii-dev, for a project that writes LANDIS-II inputs and reads its outputs. Add r-bundle-targets alongside when the runs are driven from a {targets} pipeline.",
       "category": "research-software",
       "keywords": [
         "r",

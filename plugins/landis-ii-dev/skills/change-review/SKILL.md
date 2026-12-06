@@ -51,7 +51,8 @@ extension work.
    - Do not commit, push or open the pull request while such a question is open.
 6. **Report** which reviews ran, what each found, what you changed, and what was not
    checked. The pull request body lists them under how the change was verified,
-   with the build and test runs, and names any guide change the code needs.
+   with the build and test runs, and names any guide change the code needs. Name
+   the test case that shows the change (`tests-and-ci-first`).
 
 | Thought | Reality |
 | --- | --- |

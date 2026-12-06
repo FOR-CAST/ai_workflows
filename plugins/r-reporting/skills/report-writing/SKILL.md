@@ -201,6 +201,8 @@ but not the project:
 - **Approved one at a time.** Draft each to `_tmp/<slug>.md` and get the user's
   go-ahead before posting it.
 
+In a LANDIS-II repo: `landis-ii-dev:upstream-issue` and `landis-ii-dev:upstream-pr`.
+
 ## 7. Revision pass
 
 When asked to review existing reports for readability, check in this order:

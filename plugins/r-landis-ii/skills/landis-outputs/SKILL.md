@@ -8,6 +8,8 @@ paths:
 
 # Reading LANDIS-II outputs
 
+A run whose output contradicts the user guide, or a crash inside an extension: `landis-ii-dev:defect-analysis` before any workaround in R.
+
 ## The y-flip: the most expensive single bug in this corpus
 
 LANDIS-II writes output maps with **no geotransform**. GDAL therefore reports the
