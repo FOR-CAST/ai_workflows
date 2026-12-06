@@ -72,7 +72,10 @@ Linux with no edits:
   or a machine path;
 - no committed DLLs in project folders;
 - `NuGet.Config` lists the feeds the restore needs;
-- the settings the Linux build needs are set;
+- the build settings the LANDIS-II image builds patch are set in the project:
+  `GenerateRuntimeConfigurationFiles` `true` and
+  `AppendTargetFrameworkToOutputPath` `false`, with the installer script's
+  build folder to match;
 - paths in code are built with `Path.Combine`, never `"\\"`;
 - file names in code match the files exactly in case;
 - shell scripts use LF.
