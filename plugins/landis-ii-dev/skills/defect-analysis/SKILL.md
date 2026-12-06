@@ -50,10 +50,14 @@ Next step:         <a comment on #N, upstream-issue, or tests-and-ci-first>
   image, is not the default branch. A version number in a `.csproj` does not say
   which commit a DLL was built from.
 - **The newest default branch.** Use the head of the default branch of the
-  LANDIS-II-Foundation repo, not a local branch, a fork or the release's source:
-  `git fetch`, then `git log -1 <remote>/<default>` for its SHA. If the fetch
-  fails, say so and use `<remote>/<default>` as last fetched. Read the code there,
-  not in the working tree: `git show <remote>/<default>:<path>`, and
+  LANDIS-II-Foundation repo, not a local branch, a fork or the release's source.
+  If the working directory is not a clone of that repo (`git remote -v` does not
+  list it), as in a project that runs LANDIS-II, clone it first,
+  `git clone https://github.com/LANDIS-II-Foundation/<repo>`, and read the
+  default branch, its history and the guide in the clone. Then `git fetch`, and
+  `git log -1 <remote>/<default>` for its SHA. If the fetch fails, say so and use
+  `<remote>/<default>` as last fetched. Read the code there, not in the working
+  tree: `git show <remote>/<default>:<path>`, and
   `git diff HEAD <remote>/<default> -- <path>` to see whether the checkout
   differs. Step 4 builds this SHA from source.
 - **Open and closed issues and PRs.** Search both, in every state, with two or
@@ -105,8 +109,9 @@ Next step:         <a comment on #N, upstream-issue, or tests-and-ci-first>
 Write the reprex files first, before any draft, comment or reply text. They go
 in the folder for drafts or scratch files, which posts nothing, and they need
 nothing from the contributor, so write them without asking, even when nothing
-can run here. When an issue already has a reprex, copy its inputs into the
-folder. The folder holds:
+can run here. When an issue already has a reprex, copy each of its input files
+into the folder. The folder runs as it stands, with the command in its README;
+nothing has to be fetched from the issue. The folder holds:
 
 - **The test case's inputs, all plain text**, that a developer on Windows can
   open, edit and run with the installed console: the scenario file, the
