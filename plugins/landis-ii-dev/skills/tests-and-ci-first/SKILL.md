@@ -72,8 +72,6 @@ Linux with no edits:
   or a machine path;
 - no committed DLLs in project folders;
 - `NuGet.Config` lists the feeds the restore needs;
-- the build output lands where the LANDIS-II image expects it (`bin/Release`,
-  not `bin/Release/net8.0`), and the runtime config file is generated;
 - paths in code are built with `Path.Combine`, never `"\\"`;
 - file names in code match the files exactly in case;
 - shell scripts use LF.
