@@ -100,9 +100,11 @@ can be run with the installed console.
 - the installer bundles every DLL the build needs that the core does not ship.
 
 The image builds in LANDIS-II-Foundation/Tool-Docker-Apptainer patch
-HintPaths, OutputPaths and build settings. They do the same for hand-kept
-project files, and they drop shadowing DLLs. Those patches stay as a
-safeguard, but a repo that needs them is below the standard.
+HintPaths and OutputPaths. They do the same for hand-kept project files, and
+they drop shadowing DLLs. Those patches stay as a safeguard, but a repo that
+needs them is below the standard. The image also sets
+`GenerateRuntimeConfigurationFiles` and `AppendTargetFrameworkToOutputPath`
+itself; a repo does not need to set them.
 
 ## 1. The build
 
