@@ -14,6 +14,9 @@ caller, and hides it from the tests that would have caught it.
 Name the root cause as `file:line` before proposing a fix. If you cannot point at the
 line, you have not found it.
 
+A defect in a package: before writing the fix, search the package repo's issues and
+PRs, open and closed, for an existing report or fix, and link what you find.
+
 Never stack a patch on a patch. A second workaround for one symptom means stop and
 find the cause. If the same kind of failure comes back after a fix-and-push round, ask
 the user before starting another round.

@@ -7,7 +7,7 @@ paths:
   - "**/packages/*/R/**"
   - "**/packages/*/DESCRIPTION"
   - "**/packages/*/tests/**"
-allowed-tools: Bash(git -C:*), Bash(git status:*), Bash(git log:*), Bash(git diff:*), Bash(git fetch:*), Bash(git branch:*), Bash(git submodule status:*), Bash(gh run list:*), Bash(gh run view:*), Bash(gh run watch:*), Read, Grep, Glob
+allowed-tools: Bash(git -C:*), Bash(git status:*), Bash(git log:*), Bash(git diff:*), Bash(git fetch:*), Bash(git branch:*), Bash(git submodule status:*), Bash(gh issue list:*), Bash(gh pr list:*), Bash(gh run list:*), Bash(gh run view:*), Bash(gh run watch:*), Read, Grep, Glob
 ---
 
 # Changing a package the project depends on
@@ -45,29 +45,35 @@ Then answer each of these:
    upstream; fix the fork as well when both are in use. Before syncing a fork with
    upstream, review the upstream PRs merged since the last sync and those still open,
    and ask about each one that changes a default.
-2. **Is a `development` branch present?** Most packages here have `development`
+2. **Has the defect been reported or fixed upstream?** Before writing the fix, search
+   the package repo's issues and PRs, open and closed, and the parent repo's for a
+   fork: `gh issue list -R <owner>/<pkg> --state all --search '<symptom>'` and
+   `gh pr list -R <owner>/<pkg> --state all --search '<symptom>'`. Link what you find
+   in the PR. Where a fix is already open or merged, test or review it rather than
+   writing a second.
+3. **Is a `development` branch present?** Most packages here have `development`
    and `main`; some have only `main`. If there is no `development` branch, stop and
    ask whether to create one from `main` or to work on `main` directly. Do not
    decide this silently.
-3. **Which branch is checked out?** A submodule is usually on a *detached HEAD*
+4. **Which branch is checked out?** A submodule is usually on a *detached HEAD*
    after `git submodule update`. That is not the same as being on `development`.
    Before switching, check the detached HEAD carries no commits of its own:
    ```sh
    git -C "$P" log --oneline origin/development..HEAD   # must be empty
    ```
-4. **Is the working tree clean?** Uncommitted changes in a package directory may
+5. **Is the working tree clean?** Uncommitted changes in a package directory may
    belong to another session or to the user. Do not switch branches over them,
    stash them, or discard them -- ask.
-5. **Is local `development` behind `origin/development`?** Collaborators push to
+6. **Is local `development` behind `origin/development`?** Collaborators push to
    these packages. Fast-forward only:
    ```sh
    git -C "$P" switch development
    git -C "$P" merge --ff-only origin/development
    ```
    If it will not fast-forward, local and remote have diverged -- stop and report.
-6. **Is local `development` ahead of the remote with commits you did not make?**
+7. **Is local `development` ahead of the remote with commits you did not make?**
    Unpushed commits in a shared worktree may be another session's. Ask.
-7. **For a submodule: where does the project's pointer sit?** Compare it with
+8. **For a submodule: where does the project's pointer sit?** Compare it with
    `origin/main` and with the `RemoteSha` recorded for the package in the project's
    `renv.lock`:
    ```sh

@@ -90,6 +90,7 @@ path_without() {
   [ "$status" -eq 0 ]
   echo "$output" | grep -q 'root-cause-fixes'
   echo "$output" | grep -q 'file:line'
+  echo "$output" | grep -q 'issues and PRs'
 }
 
 @test "states the review rule and names the skill that carries it" {
