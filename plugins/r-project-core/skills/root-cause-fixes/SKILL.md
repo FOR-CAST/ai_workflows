@@ -15,7 +15,8 @@ Name the root cause as `file:line` before proposing a fix. If you cannot point a
 line, you have not found it.
 
 A defect in a package: before writing the fix, search the package repo's issues and
-PRs, open and closed, for an existing report or fix, and link what you find.
+PRs, open and closed, for an existing report or fix, and link what you find. Where a
+fix is already open or merged, test or review it rather than writing a second.
 
 Never stack a patch on a patch. A second workaround for one symptom means stop and
 find the cause. If the same kind of failure comes back after a fix-and-push round, ask
@@ -51,6 +52,7 @@ means the existing idiom went unread.
 | "Add a test later" | Later, the next caller finds the bug instead. |
 | "The new test fails, but not because of my fix" | Then it tests nothing yet. That failure is a defect too. |
 | "One more guard and it holds" | That is the second workaround. |
+| "Upstream merged a fix, but my branch lacks it" | Move the branch onto the fix and test it there; do not write it again. |
 
 Proving the fix is right, not just that it ran: `verification-method` in
 `r-code-review`.

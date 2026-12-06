@@ -22,9 +22,11 @@ fi
 # A workaround at the call site leaves the defect for the next caller. The rule is
 # stated here, every session, because it is broken mid-task, before any skill loads.
 echo
-echo "Fixing a defect: name the root cause as file:line before proposing a fix, search the"
-echo "owning repo's issues and PRs first, and fix it where it lives -- in the package, with a"
-echo "regression test, not in the calling script."
+echo "Fixing a defect: name the root cause as file:line before proposing a fix, and search the"
+echo "owning repo's issues and PRs first. Where a fix is already open or merged, test or review"
+echo "it rather than writing a second; if your branch lacks a merged fix, move the branch onto it."
+echo "Otherwise fix it where it lives -- in the package, with a regression test, not in the"
+echo "calling script."
 echo "A second workaround for one symptom means stop and find the cause (skill: root-cause-fixes)."
 
 # --- how finished work gets reviewed ----------------------------------------

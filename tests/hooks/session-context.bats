@@ -91,6 +91,7 @@ path_without() {
   echo "$output" | grep -q 'root-cause-fixes'
   echo "$output" | grep -q 'file:line'
   echo "$output" | grep -q 'issues and PRs'
+  echo "$output" | grep -q 'already open or merged'
 }
 
 @test "states the review rule and names the skill that carries it" {
