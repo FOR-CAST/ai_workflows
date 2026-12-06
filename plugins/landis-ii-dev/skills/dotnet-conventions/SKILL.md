@@ -50,10 +50,9 @@ holds the scan, items (b) to (d), and the CI that checks them):
   folder or a machine path (`build-writes-install-dir`);
 - no committed DLLs in project folders (`committed-dll`);
 - `NuGet.Config` lists the feeds the restore needs (`nuget-feed-missing`);
-- the build settings the LANDIS-II image builds patch are set in the project:
-  `GenerateRuntimeConfigurationFiles` `true` and
-  `AppendTargetFrameworkToOutputPath` `false`, with the installer script's
-  build folder to match (no scan kind);
+- the build output lands where the LANDIS-II image expects it (`bin/Release`,
+  not `bin/Release/net8.0`), and the runtime config file is generated (no scan
+  kind);
 - paths in code are built with `Path.Combine`, never `"\\"` (`path-concat`);
 - file names in code match the files exactly in case (no scan kind: compare
   them by hand);
@@ -71,7 +70,11 @@ by checkout, edit or write, is that uncommitted edit too, even when it holds
 the fix: a commit or revert that cannot be made here goes to the contributor
 as a patch or a command. The image builds in
 LANDIS-II-Foundation/Tool-Docker-Apptainer patch these departures as a
-safeguard; a repo that needs the patches is still below the standard.
+safeguard; a repo that needs the patches is still below the standard. For the
+build output, the image sets `AppendTargetFrameworkToOutputPath` `false` and
+`GenerateRuntimeConfigurationFiles` `true` (Tool-Docker-Apptainer at 6796c2e,
+`scripts/update_csproj_misc.sh:12-13`); a build-fix PR proposes them only when
+the repo's output path actually differs.
 
 ## Rules for code and project files
 
