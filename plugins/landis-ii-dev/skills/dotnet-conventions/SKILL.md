@@ -74,7 +74,7 @@ LANDIS-II-Foundation/Tool-Docker-Apptainer patch these departures as a
 safeguard; a repo that needs the patches is still below the standard. The
 image also sets `GenerateRuntimeConfigurationFiles` and
 `AppendTargetFrameworkToOutputPath` itself and rewrites OutputPath
-(Tool-Docker-Apptainer at 6796c2e, `scripts/update_csproj_misc.sh:12-13` and
+(Tool-Docker-Apptainer's `scripts/update_csproj_misc.sh` and
 `scripts/update_csproj_outputpaths.sh`), so a build-fix PR does not need to set
 them.
 

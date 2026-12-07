@@ -8,8 +8,9 @@ allowed-tools: Read, Write, Edit, Bash(git -C:*), Bash(jq:*), Bash(cat:*), Bash(
 
 # Project policy file
 
-The guard hooks in this plugin are optional. They need `bash` and `jq`, so they
-run on Linux and macOS. The hooks ship the *mechanism*; each repo declares its
+The guard hooks in this plugin are optional. They need `bash` and `jq`. They are
+tested on Linux and macOS; on Windows they are written to run under Git Bash but
+have not been tested there. The hooks ship the *mechanism*; each repo declares its
 own *policy* in a file. With no policy file the guards have no opinion, and only
 the universally safe ones stay active.
 

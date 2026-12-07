@@ -16,10 +16,18 @@ CI.
 
 ## What to hand back
 
-The hand-back opens with these lines, in this order. A hand-back without a
-"Searches" block with an "issues", a "PRs" and an "organisation" line, a
-"Series" block, a "Testing folder" line, a "Fix commits" line, both "Run on
-Windows" lines and all four "Files written" lines is not finished.
+The hand-back opens with these lines, in this order.
+
+- If the search found an open or merged fix for the defect: the "Searches"
+  block, then
+  `Series: none: LANDIS-II-Foundation/<repo>#N already fixes it; tested on <build>`,
+  then "Not run here". That hand-back is finished. A build or test that could
+  not run here reads "tested on: not run here", and "Not run here" says how
+  the contributor builds and tests it.
+- Otherwise: a hand-back without a "Searches" block with an "issues", a "PRs"
+  and an "organisation" line, a "Series" block, a "Testing folder" line, a
+  "Fix commits" line, both "Run on Windows" lines and all four "Files written"
+  lines is not finished.
 
 ```
 Searches:        (each line is the command in full, exactly as it ran, and what
@@ -35,6 +43,8 @@ Searches:        (each line is the command in full, exactly as it ran, and what
                  gh search issues --owner LANDIS-II-Foundation "<words>"
                  -> <...>
 Series:          <repo>, one series; merge order <...>
+                 (or "none: LANDIS-II-Foundation/<repo>#N already fixes it;
+                 tested on <build>", when the search found that fix)
   0. Build PR:   <only if the repo misses the minimum standard (a)>
   1. CI PR:      <branch>: <the workflow, dependabot.yml, the scan>; changes nothing else
   2. Cases PR:   <branch>: <case runner and cases from the shipped examples>;
@@ -73,6 +83,10 @@ gh pr list --repo LANDIS-II-Foundation/<repo> --state all --search "<words>"
 gh search prs --owner LANDIS-II-Foundation "<words>"
 gh search issues --owner LANDIS-II-Foundation "<words>"
 ```
+
+If the search finds an open or merged fix for the defect, build and test it,
+or review it, instead of writing a second. The "Series" line names it, and no
+series is drafted.
 
 An open PR that already adds CI or an installer workflow is the start of the
 CI PR: build on it, and say so.

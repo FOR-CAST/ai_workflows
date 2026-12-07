@@ -180,8 +180,9 @@ are not affected.
 - Before changing code: `landis-ii-dev:tests-and-ci-first`.
 - Draft it for the contributor to review and post; do not post it yourself.
   Do not offer to post it either: the contributor posts.
-- A draft names no fork and no organisation other than LANDIS-II-Foundation,
-  even when an issue or PR it read links one.
+- A draft, and each reprex file from step 4 (the README.md and the inputs),
+  names no fork and no organisation other than LANDIS-II-Foundation, even when
+  an issue or PR it read links one.
 - End every drafted issue, PR and comment with exactly this line, with nothing
   before it:
   `Generated with [Claude Code](https://claude.com/claude-code)`

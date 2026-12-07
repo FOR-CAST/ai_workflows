@@ -42,17 +42,21 @@ not given the implementer's reasoning. Form your own.
 
 1. **The guide and upstream decisions.** Does the change contradict the guide's
    description, equation or units, or a decision recorded in an upstream commit,
-   issue or review? Cite it. If the guide is what is wrong, the pull request must
-   change the guide too, and say so.
+   issue or review? Cite it. If the guide is what is wrong, the pull request gives
+   the guide file, section and proposed wording under "Guide and code differ"
+   (`landis-ii-dev:upstream-pr`); the maintainer edits the .docx or .pdf. Report a
+   pull request that leaves this out.
 2. **Upstream moved.** Did a maintainer change the same code, or the behaviour this
    change relies on, since the branch point? Report each overlap with its commit,
    including the ones that merge cleanly: a clean merge can still combine two
    incompatible intents.
 3. **Parser, guide and example inputs agree.** A parameter added, renamed, or given
-   new units or a new range must change the input parser, the guide's parameter
-   table, the example inputs under `testing/`, and any tool known to write this
-   extension's input files. Units must read the same in code, keyword names and the
-   guide.
+   new units or a new range must change the input parser, the example inputs in the
+   repo's testing folder, and any tool known to write this extension's input files.
+   The guide's parameter table changes the same way as other guide text: the pull
+   request gives the guide file, section and proposed wording under "Guide and code
+   differ", and the maintainer edits the .docx or .pdf. Units must read the same in
+   code, keyword names and the guide.
 4. **The shared random-number stream.** Every draw from the core's generator shifts
    the numbers every later extension draws for the same seed. A change that adds,
    removes or reorders a core draw changes all stochastic output, not only this
@@ -67,8 +71,9 @@ not given the implementer's reasoning. Form your own.
    extension-info `.txt` in `deploy/`, the installer `.iss` and the guide's title
    together. Report which of these the change bumps and which it leaves behind. Check
    the Core package version against the `CoreVersion` the `.txt` declares.
-7. **What the change makes false:** guide text, README, code comments, and tests in
-   the repository's test project, including a test that pins the behaviour in
+7. **What the change makes false:** guide text, README, code comments, and the
+   scenario cases in the repo's testing folder (`landis-ii-dev:tests-and-ci-first`),
+   or its test project, including a case or test that pins the behaviour in
    question.
 8. **Claims against the diff.** Compare the commit messages and the draft pull
    request body with what the diff does.

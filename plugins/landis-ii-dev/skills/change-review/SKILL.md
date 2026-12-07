@@ -58,6 +58,6 @@ extension work.
 | --- | --- |
 | "Each commit was already reviewed" | The pull request merges the branch, onto an upstream that may have moved. |
 | "It merges cleanly" | Two intents can merge without a conflict and still disagree. |
-| "The guide is out of date anyway" | Then the pull request updates the guide, or says why not. |
+| "The guide is out of date anyway" | Then the pull request gives the guide file, section and proposed wording under "Guide and code differ" (`landis-ii-dev:upstream-pr`); the maintainer edits the .docx or .pdf. |
 | "It's one extra random draw" | Every extension that draws after it now gets different numbers for the same seed. |
 | "The maintainers will review it" | They see the diff, not what you checked. A conflict found before the pull request costs them nothing. |

@@ -44,10 +44,18 @@ it, or review it, instead of writing a second.
 
 ## What to hand back
 
-The hand-back opens with these lines, in this order. It is not finished
-without, for each defect, an "issues", a "PRs" and an "organisation" line; a
-"Series" block that names one defect; a "Held" line for the other defects; and
-a "Left out" line.
+The hand-back opens with these lines, in this order.
+
+- A defect for which the search found an open or merged fix gets no PR. Its
+  line is
+  `Series: none: LANDIS-II-Foundation/<repo>#N already fixes it; tested on <build>`.
+  If every defect has such a line, the hand-back is the "Searches" block, those
+  lines and "Not run here", and it is finished. A build or test that could not
+  run here reads "tested on: not run here", and "Not run here" says how the
+  contributor builds and tests it.
+- Otherwise it is not finished without, for each defect, an "issues", a "PRs"
+  and an "organisation" line; a "Series" block that names one defect still to
+  fix; a "Held" line for the other defects still to fix; and a "Left out" line.
 
 ```
 Searches:       (each line is the command in full, exactly as it ran, and what
@@ -65,6 +73,8 @@ Searches:       (each line is the command in full, exactly as it ran, and what
                   -> <...>
 Series:         <repo>, one defect: <the most consequential defect, named also
                 when its series has to wait>; merge order <...>
+                (or "none: LANDIS-II-Foundation/<repo>#N already fixes it;
+                tested on <build>", for a defect the search found fixed)
   PR 1:         <branch> from <default branch>: <title>; commits <sha ...>;
                 <"independent of <PR or draft>: git merge-tree <its result, or
                 'not run'>", or "merge after <PR>">
