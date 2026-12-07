@@ -22,12 +22,18 @@ The scripts run on Linux and on macOS (bash 3.2, BSD userland). Each has tests i
 
 | Script | What it does |
 | --- | --- |
-| `session-context.sh` | Warns when `jq` is missing (every guard then allows everything). Prints host and its role (control vs compute), the loaded project policy, the root-cause rule for fixing defects, the review rule for finished work (`/code-review` and an intent review, from a `change-review` skill), long-running processes already on the machine **labelled as not yours** (not shell wrappers or read-only tools that only name a run), running containers, detached screens, the git branch, uncommitted changes that predate the session, and any drifted submodule pointers. |
+| `session-context.sh` | Warns when `jq` is missing (every guard then allows everything). Prints host and its role (control vs compute), the loaded project policy, the root-cause rule for fixing defects, the review rule for finished work (`/code-review` and an intent review, from `r-code-review:change-review`), long-running processes already on the machine **labelled as not yours** (not shell wrappers or read-only tools that only name a run), running containers, detached screens, the git branch, uncommitted changes that predate the session, and any drifted submodule pointers. |
 
 This exists because three of the most expensive recorded mistakes -- running heavy
 compute on a control node, signalling another project's process, and staging a
 concurrent session's work -- all happen because that information was not visible at
 the moment it mattered.
+
+r-project-core 0.7.0 renamed the per-session override variables to
+`AI_WORKFLOWS_HOST_PATTERNS`, `AI_WORKFLOWS_LONGRUN_PATTERNS` and
+`AI_WORKFLOWS_ASCII_EXT`. The old names, with the organisation prefix, are no longer
+read. The session report prints a warning for each old name still set, with its new
+name.
 
 ### PreToolUse / Bash
 
@@ -37,7 +43,7 @@ the moment it mattered.
 | `guard-process-ownership.sh` | `pkill`, `killall`, `kill -9`, `docker kill/stop/rm/system prune`, `screen -X quit`, service stops | an agent once killed another project's multi-day run on a shared node. Escape hatch: add `# owner-verified: ...` after checking `ps -o pid,user,lstart` |
 | `guard-staging.sh` | `git add -A`, `git add .`, `git add -u`, `git commit -a` | multiple sessions share worktrees; sweeping commits have captured unpushed submodule pointers and broken every node in a cluster |
 | `guard-credentials.sh` | a command naming a path that a `Read()` deny rule in your Claude Code settings protects, unless it only lists, checks, sets permissions or copies into the folder or to another machine; a `git add` or `git commit` in the project's repository whose files hold a private key or service-account key | Claude Code applies a `Read()` deny rule to its file tools, the shell readers it recognises and redirections, but not to an `Rscript` or Python process, an unrecognised reader such as `xxd`, or a copy, any of which can put a key in the transcript. A committed key stays readable in every clone |
-| `guard-policy.sh` | *policy-driven*: package installs, `air format`, heavy compute on a control node (pipeline runs, renders, package tests and checks, source builds, `dotnet build/test/publish`, `Landis.Console`, `landis-ii-N` runs, `apptainer`/`singularity` runs, `docker run`, large data reads); **asks you to confirm** publishing; advises on a bare `Rscript` | see below |
+| `guard-policy.sh` | *policy-driven*: package installs, `air format`, heavy compute on a control node (pipeline runs, renders, package tests and checks, source builds, `dotnet build/test/publish`, `Landis.Console`, `landis-ii-N` runs, `apptainer`/`singularity` runs, `docker run`, large data reads); **asks you to confirm** publishing; advises on a bare `Rscript` | see below. Of the default heavy patterns, the commands (`dotnet`, the console, `landis-ii-N`, `apptainer`/`singularity`, `quarto render`, `R CMD`, `docker run`) count only in command position: at the start, or after `;`, `&`, `\|` or `(`. A commit message, PR body, grep pattern or path that names one passes. R calls (`tar_make(`, `devtools::check`, `renv::install`, `st_read(` and the rest) match anywhere, because they sit inside `Rscript -e` strings. Patterns in the policy's `heavyCommands` replace the defaults and match anywhere in the command, as written |
 | `guard-host-names.sh` | with `hostPatterns` or `forbiddenTerms`, **asks you to confirm** a commit message, PR or issue body, release note or staged diff that names one of your machines or a forbidden term; with `privateTerms`, asks only when this project's own names would reach another repo (a package, a fork, a gh issue or PR elsewhere) | a name in a commit is public and permanent, and says nothing about reproducibility. An `ssh` destination is not a published name, so it passes |
 | `guard-long-run-interlock.sh` | commands that run R (not text that only mentions an install, such as a grep pattern or a commit message) for package installs (renv, pak, remotes, devtools, Require, `setupProject()`), `renv::checkout()` and node syncs **while a long run of the same project is live**; `renv::purge()`/`rebuild()`, installs into a repo without renv, and commands whose target project is unclear, while a long run of **any** project is live. A run is an R or model process: Claude Code's shell wrappers and read-only tools (`gh`, `git`, `grep`, `rg`, `tail`, `less`, `ssh`) whose command line only names one do not count | syncing swaps the R library out from under active workers. A run in another renv project loads its own library, but shares the renv cache that purge and rebuild rewrite |
 | `advise-bash-hygiene.sh` | *(never denies)* notes a leading `cd` (the shell's cwd does not persist between calls) and a long command still on the default 2-minute timeout | ~3,000 cwd resets and 64 timeouts in the record |
@@ -85,17 +91,18 @@ guards that need no policy stay active.
 
 | Script | What it does |
 | --- | --- |
-| `session-context.sh` | Prints nothing unless the repo tracks a `*.csproj` that mentions `Landis.`, or the project enables `r-landis-ii` or `r-bundle-landis`. Otherwise it prints host, role, a jq warning and the policy status (the same lines as r-project-core's report), then one of two endings. In a LANDIS-II repo: the development rules in one paragraph (search upstream issues and PRs before a fix; build the test first; add CI as its own PR; `/code-review high` plus an intent review; the issue and PR skills), and up to five findings from `portability-scan.sh`. In an R project that runs LANDIS-II: one pointer to `defect-analysis` |
+| `session-context.sh` | Prints nothing unless the repo tracks a `*.csproj` that mentions `Landis.`, or the project enables `r-landis-ii` or `r-bundle-landis`. Otherwise it prints host, role, a jq warning and the policy status (the same lines as r-project-core's report), then one of two endings. In a LANDIS-II repo: the development rules in one paragraph (search upstream issues and PRs before a fix, and build and test a fix already open or merged rather than write a second; build the test first; add CI as its own PR; `/code-review high` plus an intent review; the issue and PR skills), and up to five findings from `portability-scan.sh`. In an R project that runs LANDIS-II: one pointer to `defect-analysis` |
 
 `portability-scan.sh [--base REF] [--github] [--max N] [DIR]` is also a stand-alone
 check. It reads git-tracked files and reports build and release defects that stop a
 repo building anywhere but its author's machine: builds that write to an install
 folder, absolute or undownloaded `HintPath`s, committed DLLs, a download script that
-swallows errors, a missing NuGet feed, a Debug build in the installer, a DLL the installer does not list, version
-strings that disagree, paths joined with a backslash, and CRLF in shell scripts. It needs only bash, git and POSIX tools, so it runs
-in Git Bash on Windows. With `--base` it separates new findings from existing ones
-and exits 1 on a new one; `--github` prints Actions annotations. The
-`tests-and-ci-first` skill embeds a copy to drop into a repo's CI.
+swallows errors, a missing NuGet feed, a Debug build in the installer, a DLL the
+installer does not list, version strings that disagree, paths joined with a
+backslash, and CRLF in shell scripts. It needs only bash, git and POSIX tools, so it
+should run in Git Bash on Windows (untested). With `--base` it separates new findings
+from existing ones and exits 1 on a new one; `--github` prints Actions annotations.
+The `tests-and-ci-first` skill embeds a copy to drop into a repo's CI.
 
 ### PreToolUse
 
@@ -142,12 +149,24 @@ directory the r-project name wins.
 `r-bundle-landis` enables r-project-core and landis-ii-dev together, so one tool call
 reaches two copies of each guard, and Claude Code runs them in parallel. `hook_once
 <payload> <key>` makes only one of them act. Each copy tries `mkdir` on
-`$XDG_RUNTIME_DIR/claude-hook-once-<uid>/<session_id>/<tool_use_id>-<key>` (`TMPDIR`
-or `/tmp` when `XDG_RUNTIME_DIR` is unset); the first copy to create the directory
-acts and the other exits silently. `SessionStart` has no `tool_use_id`, so
-`session-context.sh` passes a key that starts `session-shared-` and holds the source
-and the minute, and the lock is then by session and key. Directories older than a day
-are removed. If `jq` is missing, or the payload has no `session_id` or no usable id,
+`$XDG_RUNTIME_DIR/claude-hook-once-<uid>/<session_id>/<tool_use_id>-<key>-<cksum>`
+(`TMPDIR` or `/tmp` when `XDG_RUNTIME_DIR` is unset), where `<cksum>` is the `cksum`
+of the calling script. The first copy to create the directory acts and the other
+exits silently. Copies that are byte-identical compute the same name, so they act
+once; copies that differ (installed from different releases, or edited locally)
+compute different names, so each acts on its own rules.
+
+`SessionStart` has no `tool_use_id`, so `session-context.sh` passes a key that starts
+`session-shared-` and names the source (`startup`, `resume`, `clear`, `compact`). The
+locks for that key are numbered. A copy finds the highest number taken; if that lock
+is less than a minute old (two, with GNU `find`), another copy of the same event made
+it, and this copy stays silent. Otherwise it tries `mkdir` on the next number, and
+only the copy that creates it prints the shared lines. Both copies of one event try
+the same number, so the clock cannot split them; a compact or resume later in the
+session finds the last lock old and prints again.
+
+Lock directories older than a day are removed. If `jq` is missing, or the payload
+has no `session_id` or no usable id, or the script cannot be read for its checksum,
 there is no lock and every copy acts. If the lock `mkdir` fails for any other reason
 (a full or read-only disk), the copy acts unless the lock already exists. So a
 failure gives a repeated message, never a missing one.

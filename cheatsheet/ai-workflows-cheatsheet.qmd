@@ -119,7 +119,6 @@ plugin_for <- c(
   "r-geospatial" = "GIS and spatial analysis",
   "r-spades" = "SpaDES modules",
   "r-landis-ii" = "LANDIS-II integration",
-  "landis-ii-dev" = "LANDIS-II C# development",
   "r-reporting" = "reports and provenance",
   "r-code-review" = "software review"
 )
@@ -164,7 +163,8 @@ policy_effect <- c(
 )
 stopifnot(setequal(names(policy_effect), policy_keys))
 content_plugins <- setdiff(unique(inv$plugin), inv$plugin[inv$kind == "bundle"])
-stopifnot(setequal(names(plugin_for), content_plugins))
+## Pages 1-2 are the R sheet; landis-ii-dev has page 3.
+stopifnot(setequal(c(names(plugin_for), "landis-ii-dev"), content_plugins))
 stopifnot(setequal(names(external_marketplaces), mk$cross))
 
 kinds <- list(
@@ -300,9 +300,11 @@ hook_cells <- function(plugin, event, matcher, title, skip = character()) {
 ```{r}
 #| label: front
 #| output: asis
-n_skill <- sum(inv$kind == "skill")
-n_hook <- length(unique(inv$id[inv$kind == "hook"]))
-n_agent <- sum(inv$kind == "agent")
+## Page 1 counts the R plugins only: landis-ii-dev has page 3.
+r_side <- inv$plugin != "landis-ii-dev"
+n_skill <- sum(inv$kind == "skill" & r_side)
+n_hook <- length(unique(inv$id[inv$kind == "hook" & r_side]))
+n_agent <- sum(inv$kind == "agent" & r_side)
 n_bundle <- sum(inv$kind == "bundle")
 
 ## Core first, then the domains in rough order of how often they apply.
@@ -331,7 +333,7 @@ emit(
   "#titlebar(", typ_str(mk$name), ", ",
   typ_str("for R research and LANDIS-II"), ", ",
   typ_str(paste0(
-    "v", mk$version, "  |  ", length(content_plugins), " plugins, ", n_bundle,
+    "v", mk$version, "  |  ", length(plugin_for), " plugins, ", n_bundle,
     " bundles   |   ", n_skill, " skills   |   ", n_hook, " hooks   |   ", n_agent, " agents"
   )), ")"
 )
@@ -421,11 +423,8 @@ col_b <- c(
   "#notepara[#emph[What to pair with these, and avoid: docs/third-party.md.]]",
   "]",
   paste0("#footnote-strip[#scoped = paths-scoped, wakes only on matching files. ",
-         "/name = slash command only. Counts: skills / hooks / subagents. The totals and ",
-         "the landis-ii-dev row include its ", n_of("landis-ii-dev", "skill"), " skills, ",
-         length(unique(inv$id[inv$plugin == "landis-ii-dev" & inv$kind == "hook"])),
-         " hooks and ", n_of("landis-ii-dev", "agent"),
-         " subagent, which are on page 3.]")
+         "/name = slash command only. Counts: skills / hooks / subagents. ",
+         "landis-ii-dev, for LANDIS-II C\\# development, is on page 3.]")
 )
 
 emit("#cols2([", paste(col_a, collapse = "\n"), "], [", paste(col_b, collapse = "\n"), "])")
@@ -541,10 +540,12 @@ col_b <- c(
          "r-project-core (no R needed here). They deny or ask before: discarding ",
          "unsaved work (a hard reset, a force push), git add -A, killing processes ",
          "you did not start, reading or committing credentials, naming a machine in ",
-         "published text, MCP tools that write, and heavy jobs on a control node. ",
-         "The MCP and control-node guards act only once the policy sets them: ",
-         "#raw(\"publishRequiresApproval\"), #raw(\"controllerHosts\"), ",
-         "#raw(\"heavyCommands\"), written by /project-policy. ",
+         "published text, pushes, gh writes and MCP tools that write, and heavy jobs ",
+         "on a control node. Some act only once the policy (/project-policy) sets ",
+         "their key: pushes, gh writes and MCP tools need ",
+         "#raw(\"publishRequiresApproval\")\\; machine names come from #raw(\"hostPatterns\")\\; ",
+         "the control-node guard needs #raw(\"controllerHosts\") ",
+         "(#raw(\"heavyCommands\") has defaults). ",
          "Where both plugins are on, one copy acts.]"),
   "]",
   paste0("#panel(\"review subagents\", count: \"", n_of("landis-ii-dev", "agent"),

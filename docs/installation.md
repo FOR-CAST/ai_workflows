@@ -7,8 +7,9 @@ The hooks are bash scripts. They need `bash`, `git` and `jq` on the `PATH`; with
 They are tested on Ubuntu 24.04 and 26.04 and on macOS. On Windows, run Claude Code
 inside WSL2; native Windows is not supported. The `landis-ii-dev` scripts are
 written to run under the bash of Git for Windows (Git Bash) but have not been tested
-there. The portability scan needs only bash and git. The guards and the session
-report also need `jq` on the `PATH`, for example after `winget install jqlang.jq`.
+there. The portability scan needs only bash and git. The guards need `jq` on the
+`PATH`, for example after `winget install jqlang.jq`; without it they allow
+everything, and the session report prints a warning.
 Checks that list processes or read the host name (`pgrep`, `ps -o`, `/proc`,
 `hostname -s`) do nothing there.
 
@@ -203,7 +204,7 @@ holds both files the r-project one is read):
 | `forbiddenTerms` | asks before another client's or a reference project's name reaches anything this project publishes, as `hostPatterns` does for machines |
 | `privateTerms` | asks before this project's own names (project, study area, internal paths) reach another repo: an edit or commit in a package or fork, or a gh issue, PR or release elsewhere |
 | `longRunPatterns` | what the live-run interlock and session report watch for (`AI_WORKFLOWS_LONGRUN_PATTERNS` overrides it for one session) |
-| `heavyCommands` | overrides what counts as heavy for `controllerHosts` |
+| `heavyCommands` | overrides what counts as heavy for `controllerHosts`; each pattern matches anywhere in the command, as written |
 | `asciiExtensions` | which file types the ASCII guard covers (`AI_WORKFLOWS_ASCII_EXT` overrides it for one session) |
 
 **If the repo keeps infrastructure identity out of version control**, gitignore
