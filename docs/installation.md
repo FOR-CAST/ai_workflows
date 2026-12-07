@@ -5,9 +5,12 @@
 The hooks are bash scripts. They need `bash`, `git` and `jq` on the `PATH`; without
 `jq` every r-project-core guard allows everything, and the session report says so.
 They are tested on Ubuntu 24.04 and 26.04 and on macOS. On Windows, run Claude Code
-inside WSL2; native Windows is not supported. The exception is `landis-ii-dev`,
-whose scripts also run under the bash of Git for Windows (Git Bash) with `jq` on the
-`PATH`, for example after `winget install jqlang.jq`. CI does not test that setup.
+inside WSL2; native Windows is not supported. The `landis-ii-dev` scripts are
+written to run under the bash of Git for Windows (Git Bash) but have not been tested
+there. The portability scan needs only bash and git. The guards and the session
+report also need `jq` on the `PATH`, for example after `winget install jqlang.jq`.
+Checks that list processes or read the host name (`pgrep`, `ps -o`, `/proc`,
+`hostname -s`) do nothing there.
 
 ## Add the marketplace
 
@@ -121,7 +124,13 @@ installed for your user.
    /plugin marketplace add FOR-CAST/ai_workflows
    ```
 
-2. Create `.claude/settings.local.json` in the clone. Claude Code reads this file
+2. Install the plugin, from inside Claude Code:
+
+   ```sh
+   /plugin install landis-ii-dev@ai-workflows
+   ```
+
+3. Create `.claude/settings.local.json` in the clone. Claude Code reads this file
    only on your machine and nothing here is committed:
 
    ```json
@@ -144,7 +153,7 @@ installed for your user.
    }
    ```
 
-3. Keep the settings file and the policy file out of the fork's commits. Add both to
+4. Keep the settings file and the policy file out of the fork's commits. Add both to
    `.git/info/exclude`, which git reads but never commits. The path is the same under
    Git for Windows.
 
@@ -163,7 +172,7 @@ installed for your user.
    `git rev-parse --git-path info/exclude` gives the right file when `.git` is a
    file (a worktree or submodule). Check that the lines are not already there.
 
-4. Start Claude Code in the clone and run `/landis-ii-dev:project-policy`. It asks
+5. Start Claude Code in the clone and run `/landis-ii-dev:project-policy`. It asks
    for the values it writes to `.claude/landis-ii-policy.json`. The hooks need
    `bash`, `git` and `jq`; see Requirements above for Windows.
 

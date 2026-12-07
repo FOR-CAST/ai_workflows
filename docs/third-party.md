@@ -96,7 +96,7 @@ lists skills that are never invoked.
 | `github` MCP | its writes are MCP tools, which `guard-mcp.sh` can only judge by name; `gh` is covered by exact command patterns. Prefer `gh`. |
 | `security-guidance` | its LLM review skips `.R`, `.qmd`, `.Rmd`; model call after each turn and each commit; pip-builds a venv at session start. If kept: `ENABLE_STOP_REVIEW=0` in shared worktrees. |
 | `using-git-worktrees` | a new worktree has no renv library, `_targets/` store, `_local.R`/`_hosts.R` or untracked inputs; may commit a `.gitignore` edit. |
-| `finishing-a-development-branch` | offers local merge or push-and-PR with no CI step. In a LANDIS-II repo, `tests-and-ci-first` and `upstream-pr` (`landis-ii-dev`) say how a fix reaches the upstream repository. |
+| `finishing-a-development-branch` | offers local merge or push-and-PR with no CI step. In a LANDIS-II repo, `upstream-pr` (`landis-ii-dev`) says how a fix reaches the upstream repository, and `tests-and-ci-first` what goes in before it. |
 | `implement` (posit-dev) | 3-5 parallel implementers in one worktree; rebases fresh branches. |
 | `ralph-loop` | Stop hook replays the prompt, unlimited iterations by default. |
 | `claude-code-setup` | JS-oriented detection; recommends plugins rejected here. |

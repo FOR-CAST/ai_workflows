@@ -85,13 +85,13 @@ guards that need no policy stay active.
 
 | Script | What it does |
 | --- | --- |
-| `session-context.sh` | Silent unless the repo tracks a `*.csproj` that mentions `Landis.`, or the project enables `r-landis-ii` or `r-bundle-landis` (then it prints one pointer to `defect-analysis`). It prints host, role, a jq warning and the policy status (the same lines as r-project-core's report). In a LANDIS-II repo it adds the development rules in one paragraph (search upstream issues and PRs before a fix; build the test first; add CI as its own PR; `/code-review high` plus an intent review; the issue and PR skills), and up to five findings from `portability-scan.sh` |
+| `session-context.sh` | Prints nothing unless the repo tracks a `*.csproj` that mentions `Landis.`, or the project enables `r-landis-ii` or `r-bundle-landis`. Otherwise it prints host, role, a jq warning and the policy status (the same lines as r-project-core's report), then one of two endings. In a LANDIS-II repo: the development rules in one paragraph (search upstream issues and PRs before a fix; build the test first; add CI as its own PR; `/code-review high` plus an intent review; the issue and PR skills), and up to five findings from `portability-scan.sh`. In an R project that runs LANDIS-II: one pointer to `defect-analysis` |
 
 `portability-scan.sh [--base REF] [--github] [--max N] [DIR]` is also a stand-alone
 check. It reads git-tracked files and reports build and release defects that stop a
 repo building anywhere but its author's machine: builds that write to an install
 folder, absolute or undownloaded `HintPath`s, committed DLLs, a download script that
-swallows errors, a missing NuGet feed, a Debug build in the installer, version
+swallows errors, a missing NuGet feed, a Debug build in the installer, a DLL the installer does not list, version
 strings that disagree, paths joined with a backslash, and CRLF in shell scripts. It needs only bash, git and POSIX tools, so it runs
 in Git Bash on Windows. With `--base` it separates new findings from existing ones
 and exits 1 on a new one; `--github` prints Actions annotations. The
@@ -122,12 +122,14 @@ the file there, then run:
 .github/scripts/sync-shared-hooks.sh --check  # list files that differ, exit 1 if any
 ```
 
-`--check` runs inside `check-consistency.sh`, which CI runs. The script also keeps the copy of `portability-scan.sh` inside
+`--check` runs inside `check-consistency.sh`, which CI runs. The script also keeps
+the copy of `portability-scan.sh` inside
 `skills/tests-and-ci-first/references/portability-scan.md` (between the lines
 `# >>> portability-scan.sh` and `# <<< portability-scan.sh`) identical to
 `plugins/landis-ii-dev/scripts/portability-scan.sh`; there the script in
-landis-ii-dev is the source. A changed copy is a plugin change, so both plugins need
-a version bump.
+landis-ii-dev is the source. A changed guard copy is a change to both plugins, so
+both need a version bump. A changed `portability-scan.sh` block has both its files in
+landis-ii-dev, so only that plugin needs one.
 
 ### Shared functions and `hook_once`
 
