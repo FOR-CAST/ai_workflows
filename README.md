@@ -89,9 +89,10 @@ see [docs/installation.md](docs/installation.md#a-landis-ii-clone).
 ## Documentation
 
 - [**cheatsheet**](cheatsheet/ai-workflows-cheatsheet.pdf) -- the whole marketplace
-  on two printed sides: what each plugin is for, which to enable, when each skill
-  fires, what every hook blocks and what to do instead. It is a PDF, so the pages
-  below remain the accessible text equivalent
+  on three printed pages: what each plugin is for, which to enable, when each
+  skill fires, what every hook blocks and what to do instead. Page 3, LANDIS-II
+  development, stands alone. It is a PDF, so the pages below remain the
+  accessible text equivalent
 - [docs/installation.md](docs/installation.md) -- what to enable where
 - [docs/hooks.md](docs/hooks.md) -- every hook, what it prevents, how to disable it
 - [docs/third-party.md](docs/third-party.md) -- third-party skills and plugins by workflow stage, and which to avoid
