@@ -67,7 +67,8 @@ Title: <section 2>
 
 <Summary, two or three sentences in model terms: what happens, to which
 cohorts, sites or runs. When the guide says what should happen, quote it,
-with its version and section.>
+with its version and section (landis-ii-dev:defect-analysis, step 2, finds
+it).>
 
 **Why it matters**
 <one to three sentences: who is affected, and what changes in their runs
@@ -115,7 +116,9 @@ Generated with [Claude Code](https://claude.com/claude-code)
   - project names and study areas, including a study region named in passing
     inside an example or a measurement;
   - private attributions such as "Confirmed by <person>";
-  - "as discussed", pointing at conversations readers cannot see.
+  - "as discussed", pointing at conversations readers cannot see;
+  - forks: a draft names no fork and no organisation other than
+    LANDIS-II-Foundation, even when an issue or PR it read links one.
 - **Check every claim, caveat and correction against a build before posting.**
   Whatever is not checked here goes on the "Check before posting" line.
 - **Correcting a posted comment:** edit it in place. Add a correction comment
@@ -125,6 +128,6 @@ Generated with [Claude Code](https://claude.com/claude-code)
 
 - Draft it for the contributor to review and post; do not post it yourself.
   Do not offer to post it either: the contributor posts.
-- End every drafted issue, PR and comment with the assistant's attribution line.
-  For Claude Code it is:
+- End every drafted issue, PR and comment with exactly this line, with nothing
+  before it:
   `Generated with [Claude Code](https://claude.com/claude-code)`

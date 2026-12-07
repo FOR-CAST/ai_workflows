@@ -34,9 +34,13 @@ Until it lands: <how the contributor builds and tests meanwhile: the feature
                 console as in tests-and-ci-first, step 3>   (or "none needed")
 ```
 
-Draft the build-fix PR by `landis-ii-dev:upstream-pr`'s drafting rules,
-footer included. Draft it for the contributor to review and post; do not post
-it yourself.
+Draft the build-fix PR by `landis-ii-dev:upstream-pr`: search upstream
+first, then follow its drafting rules.
+
+- Draft it for the contributor to review and post; do not post it yourself.
+- End every drafted issue, PR and comment with exactly this line, with nothing
+  before it:
+  `Generated with [Claude Code](https://claude.com/claude-code)`
 
 ## The minimum standard, item (a): a portable build
 

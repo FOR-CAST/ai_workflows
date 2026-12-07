@@ -18,7 +18,8 @@ the reprex files from step 4. Those files are written first, before any draft,
 comment or reply text, and they can always be written, even when nothing can
 run. A hand-back with an empty "Files written" line is not finished. The Guide
 line is read in the guide file. Any other line that could not be filled says
-why.
+why. A command that was refused or not run says "not run: <why>" and is never
+shown as run.
 
 ```
 Files written:     <folder>/README.md
@@ -26,8 +27,14 @@ Files written:     <folder>/README.md
                    <folder>/positive-control.diff
                    <folder>/negative-control.diff
 Build run:         <installer and DLL versions, or image@sha256:<digest>; or "unknown", and how to find it>
-Default branch:    <remote>/<branch> at <sha> (fetched, or "fetch failed; as last fetched")
-Issues and PRs:    <#N, state, title> for each match; the searches run
+Default branch:    <remote>/<branch> at <sha> (cloned, fetched, or "fetch failed; as last fetched";
+                   or "not run: <why>")
+Issues and PRs:    (each search command in full, exactly as it ran, and what it returned;
+                   or "not run: <why>")
+                   gh issue list --repo LANDIS-II-Foundation/<repo> --state all --search "<words>"
+                   -> <n> results: <#N, state, title for each>
+                   gh pr list --repo LANDIS-II-Foundation/<repo> --state all --search "<words>"
+                   -> <n> results: <...>
 Guide:             <guide file>, section <n>, page <p>: "<verbatim quote>" (read in the PDF;
                    or, when the PDF cannot be opened: "from the contributor")
 History:           <commit that made the behaviour, and its message>
@@ -52,17 +59,18 @@ Next step:         <a comment on #N, upstream-issue, or tests-and-ci-first>
 - **The newest default branch.** Use the head of the default branch of the
   LANDIS-II-Foundation repo, not a local branch, a fork or the release's source.
   If the working directory is not a clone of that repo (`git remote -v` does not
-  list it), as in a project that runs LANDIS-II, clone it first,
+  list it), as in a project that runs LANDIS-II, clone it into the folder for
+  drafts or scratch files,
   `git clone https://github.com/LANDIS-II-Foundation/<repo>`, and read the
-  default branch, its history and the guide in the clone. Then `git fetch`, and
-  `git log -1 <remote>/<default>` for its SHA. If the fetch fails, say so and use
-  `<remote>/<default>` as last fetched. Read the code there, not in the working
-  tree: `git show <remote>/<default>:<path>`, and
+  default branch, its history and the guide in the clone. In an existing clone,
+  `git fetch` first; if the fetch fails, say so and use `<remote>/<default>` as
+  last fetched. Then `git log -1 <remote>/<default>` for its SHA. Read the code
+  there, not in the working tree: `git show <remote>/<default>:<path>`, and
   `git diff HEAD <remote>/<default> -- <path>` to see whether the checkout
   differs. Step 4 builds this SHA from source.
 - **Open and closed issues and PRs.** Search both, in every state, with two or
-  three phrasings (the symptom, the function, the parameter), and read each match
-  and its comments:
+  three phrasings (the symptom, the file, the setting), each as its own command,
+  and read each match and its comments:
 
   ```
   gh issue list --repo LANDIS-II-Foundation/<repo> --state all --search "<words>"
@@ -172,8 +180,10 @@ are not affected.
 - Before changing code: `landis-ii-dev:tests-and-ci-first`.
 - Draft it for the contributor to review and post; do not post it yourself.
   Do not offer to post it either: the contributor posts.
-- End every drafted issue, PR and comment with the assistant's attribution line.
-  For Claude Code it is:
+- A draft names no fork and no organisation other than LANDIS-II-Foundation,
+  even when an issue or PR it read links one.
+- End every drafted issue, PR and comment with exactly this line, with nothing
+  before it:
   `Generated with [Claude Code](https://claude.com/claude-code)`
 
 ## No workaround

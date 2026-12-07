@@ -100,6 +100,8 @@ unless the maintainer already agreed to the change or it is a build or CI fix.
   the one it needs. A follow-up is offered, not bundled:
   LANDIS-II-Foundation/Extension-Forest-Product-Sector#25 swaps two
   comparisons and says "A later PR renames the fields after what they hold."
+  Item (a) departures (`landis-ii-dev:tests-and-ci-first`, step 0) go in one
+  build-fix PR, however many there are.
 - **The pace rule: one series per repo, for one defect.** A series is that
   defect's PRs (build fix, CI, baseline case, fix), drafted together with the
   merge order stated. The fix stays mergeable without the CI PR. No second
@@ -235,8 +237,8 @@ can be told apart.
   posting.
 - A draft names no fork and no organisation other than LANDIS-II-Foundation,
   even when a PR it read links one.
-- End every drafted issue, PR and comment with the assistant's attribution line.
-  For Claude Code it is:
+- End every drafted issue, PR and comment with exactly this line, with nothing
+  before it:
   `Generated with [Claude Code](https://claude.com/claude-code)`
 
 | Thought | Reality |

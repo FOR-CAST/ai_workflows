@@ -17,11 +17,23 @@ CI.
 ## What to hand back
 
 The hand-back opens with these lines, in this order. A hand-back without a
+"Searches" block with an "issues", a "PRs" and an "organisation" line, a
 "Series" block, a "Testing folder" line, a "Fix commits" line, both "Run on
 Windows" lines and all four "Files written" lines is not finished.
 
 ```
-Upstream:        <the searches run, and each matching issue or PR, or "none found">
+Searches:        (each line is the command in full, exactly as it ran, and what
+                 it returned; a search that was refused or not run says
+                 "not run: <why>" and is never shown as run)
+  issues:        gh issue list --repo LANDIS-II-Foundation/<repo> --state all --search "<words>"
+                 -> <n> results: <#N, state, title for each>
+  PRs:           gh pr list --repo LANDIS-II-Foundation/<repo> --state all --search "<words>"
+                 -> <n> results: <...>
+  organisation:  gh search prs --owner LANDIS-II-Foundation "<words>"
+                 -> <n> results: <Owner/Repo#N, state, title for each that
+                 bears on the defect>
+                 gh search issues --owner LANDIS-II-Foundation "<words>"
+                 -> <...>
 Series:          <repo>, one series; merge order <...>
   0. Build PR:   <only if the repo misses the minimum standard (a)>
   1. CI PR:      <branch>: <the workflow, dependabot.yml, the scan>; changes nothing else
@@ -48,12 +60,18 @@ nothing.
 ## Search upstream first
 
 Before any code, search upstream for the defect (`landis-ii-dev:upstream-pr`,
-"Search upstream first"): the repo's issues and PRs, open and closed, with two
-or three phrasings.
+"Search upstream first"): the repo's issues and PRs, open and closed, and the
+organisation, for the same symptom in the libraries the extension uses and in
+other extensions. Use two or three phrasings (the symptom, the file, the
+setting), each as its own command. On the "Searches" lines, write each command
+out in full, exactly as it ran, with what it returned, also when only its words
+differ from the line before. A search that was refused says "not run: <why>".
 
 ```
 gh issue list --repo LANDIS-II-Foundation/<repo> --state all --search "<words>"
 gh pr list --repo LANDIS-II-Foundation/<repo> --state all --search "<words>"
+gh search prs --owner LANDIS-II-Foundation "<words>"
+gh search issues --owner LANDIS-II-Foundation "<words>"
 ```
 
 An open PR that already adds CI or an installer workflow is the start of the
@@ -163,8 +181,8 @@ If the repo has a testing folder (such as `testing/`, `testings/` or
 - **The build under test goes under the console first.** `landis-ii-8.cmd`
   runs the installed extension, not the branch. Either install the PR's
   installer (the CI run's artifact), or keep a copy of the extension's DLL in
-  `C:\Program Files\LANDIS-II-v8\extensions`, copy the built DLL over it, and
-  put the kept copy back afterwards.
+  `C:\Program Files\LANDIS-II-v8\extensions`, copy the built DLL over it
+  (from an administrator prompt), and put the kept copy back afterwards.
 - **On Windows, with the installed console:** in a copy of the case folder,
   `landis-ii-8.cmd scenario.txt`, then compare the outputs with `expected/`.
   `run-cases.ps1` from [references/cases.md](references/cases.md) does this
@@ -215,8 +233,8 @@ Where tests and CI already exist, add a case to them and follow their layout.
   posting.
 - A draft names no fork and no organisation other than LANDIS-II-Foundation,
   even when a PR it read links one.
-- End every drafted issue, PR and comment with the assistant's attribution line.
-  For Claude Code it is:
+- End every drafted issue, PR and comment with exactly this line, with nothing
+  before it:
   `Generated with [Claude Code](https://claude.com/claude-code)`
 
 | Thought | Reality |
