@@ -10,14 +10,7 @@ root="$(repo_root)"
 
 # A LANDIS-II repo tracks a *.csproj that mentions Landis.
 is_landis=0
-if git -C "$root" rev-parse --git-dir >/dev/null 2>&1; then
-  while IFS= read -r -d '' f; do
-    case "$f" in
-      *.[Cc][Ss][Pp][Rr][Oo][Jj])
-        if grep -q 'Landis\.' "$root/$f" 2>/dev/null; then is_landis=1; break; fi ;;
-    esac
-  done < <(git -C "$root" ls-files -z 2>/dev/null)
-fi
+landis_repo "$root" && is_landis=1
 
 # plugin_enabled KEY: the last of the three settings files that sets KEY decides.
 plugin_enabled() {
@@ -41,19 +34,14 @@ fi
 
 [ "$is_landis" -eq 1 ] || [ "$r_line" -eq 1 ] || exit 0
 
-# Name the project-policy skill by repo kind, not by which copy wins the lock: an R
-# project needs r-project-core's, which writes the R keys too.
-policy_skill="r-project-core:project-policy"
-[ "$is_landis" -eq 1 ] && policy_skill="landis-ii-dev:project-policy"
 source_name="$(jq -r '.source // empty' <<<"$payload" 2>/dev/null)"
-minute="${HOOK_ONCE_NOW:-$(date -u +%Y%m%d%H%M)}"
-if hook_once "$payload" "session-shared-${source_name:-none}-${minute}"; then
-  session_shared_lines "$policy_skill"
+if hook_once "$payload" "session-shared-${source_name:-none}"; then
+  session_shared_lines
   echo
 fi
 
 if [ "$is_landis" -eq 1 ]; then
-  echo "LANDIS-II repo. Before a fix: search the repo's issues and PRs, open and closed, for it (skill: upstream-pr). Changing code with no test for it: build the test first. No CI: add it as its own PR first (skill: tests-and-ci-first). Finished change: /code-review high and an intent review (skill: change-review). Posting upstream: skills upstream-issue, upstream-pr."
+  echo "LANDIS-II repo. Before a fix: search the repo's issues and PRs, open and closed, for it (skill: landis-ii-dev:upstream-pr). Where a fix is already open or merged, build and test it rather than writing a second. Changing code with no test for it: build the test first. No CI: add it as its own PR first (skill: landis-ii-dev:tests-and-ci-first). Finished change: /code-review high and an intent review (skill: landis-ii-dev:change-review). Posting upstream: skills landis-ii-dev:upstream-issue, landis-ii-dev:upstream-pr."
   findings="$(bash "$(dirname "$0")/portability-scan.sh" --max 5 "$root" 2>/dev/null)" || findings=""
   if [ -n "$findings" ]; then
     echo "Below the minimum standard (skill: tests-and-ci-first):"

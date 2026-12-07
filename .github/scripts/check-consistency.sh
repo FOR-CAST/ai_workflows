@@ -109,10 +109,15 @@ while IFS= read -r f; do
 done <<<"$files"
 
 ## no organisation-prefixed override variables (the prefix is built in two
-## pieces, so this file does not contain the string it forbids)
+## pieces, so this file does not contain the string it forbids). The one place
+## allowed is _policy.sh (r-project-core's and its synced copy), whose session
+## report warns about the old names when they are still set.
 old_prefix='FOR''CAST_'
 while IFS= read -r f; do
   [ -f "$f" ] || continue
+  case "$f" in
+    plugins/r-project-core/scripts/_policy.sh | plugins/landis-ii-dev/scripts/_policy.sh) continue ;;
+  esac
   grep -n "$old_prefix" "$f" | while IFS=: read -r ln _; do
     err "$f:$ln" "uses the old $old_prefix override prefix; use AI_WORKFLOWS_"
   done

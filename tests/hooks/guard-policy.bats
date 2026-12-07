@@ -173,6 +173,42 @@ setup() {
   done
 }
 
+@test "heavy commands count only in command position" {
+  with_policy "{\"controllerHosts\": [\"$(hostname -s)\"]}"
+  for c in \
+    'dotnet build' \
+    'cd x && dotnet test' \
+    'dotnet /opt/x/Landis.Console.dll s.txt' \
+    'landis-ii-8.cmd scenario.txt' \
+    'quarto render a.qmd' \
+    'R CMD check .' \
+    '(docker run img)' \
+    "Rscript -e 'targets::tar_make()'"; do
+    bash_hook "$G" "$c"
+    [ "$(decision)" = deny ] || { echo "not denied: $c" >&2; false; }
+  done
+}
+
+@test "text that only names a heavy command is allowed on a control node" {
+  with_policy "{\"controllerHosts\": [\"$(hostname -s)\"]}"
+  for c in \
+    'git commit -m "run dotnet test in CI"' \
+    'grep -rn Landis.Console src/' \
+    'ls /opt/landis-ii-8' \
+    'gh pr create --body "... quarto render ..."'; do
+    bash_hook "$G" "$c"
+    [ "$(decision)" = none ] || { echo "denied: $c" >&2; false; }
+  done
+}
+
+@test "heavyCommands from the policy match anywhere, as written" {
+  with_policy "{\"controllerHosts\": [\"$(hostname -s)\"], \"heavyCommands\": [\"dotnet +test\"]}"
+  bash_hook "$G" 'git commit -m "run dotnet test in CI"'
+  [ "$(decision)" = deny ]
+  bash_hook "$G" 'quarto render a.qmd'
+  [ "$(decision)" = none ]
+}
+
 @test ".NET builds are allowed on a host not in controllerHosts" {
   with_policy '{"controllerHosts": ["some-other-host"]}'
   bash_hook "$G" 'dotnet build -c Release'

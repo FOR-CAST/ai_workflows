@@ -98,10 +98,19 @@ if [ "${#controllers[@]}" -gt 0 ]; then
     grep -Eq '^ *ssh ' <<<"$n" && break
     ## a memory-capped scope is the sanctioned way to run something here
     grep -Eq 'systemd-run +--user +--scope[^;|&]*MemoryMax=' <<<"$n" && break
-    ## defaults: pipelines, renders, package tests and checks, source builds, .NET
-    ## builds, LANDIS-II runs (dotnet, landis-ii-N, apptainer/singularity), and data reads
+    ## The policy's heavyCommands replace the defaults and match anywhere in the
+    ## command, as written. Defaults: pipelines, renders, package tests and checks,
+    ## source builds, .NET builds, LANDIS-II runs (dotnet, the console, landis-ii-N,
+    ## apptainer/singularity), and data reads. R calls match anywhere, because they
+    ## sit inside Rscript -e strings. Commands match only in command position (the
+    ## start, or after ; & | or a parenthesis), so a commit message, a PR body, a
+    ## grep pattern or a path that names one is not heavy.
     heavy="$(policy_list '.heavyCommands' | paste -sd'|' -)"
-    [ -z "$heavy" ] && heavy='tar_make\(|quarto +render|quarto_render|rmarkdown::render|devtools::(check|test|install|build)|testthat::test_|R +CMD +(check|build|INSTALL)|rcmdcheck::|renv::(install|restore|rebuild)|pak::|DEoptim|simInitAndSpades|spades\(|docker +run|sf::st_read|st_read\(|fread\(|rasterize\(|download\.file|dotnet +(build|test|publish)|Landis\.Console|landis-ii-[0-9]+(\.cmd)?|apptainer +(run|exec)|singularity +(run|exec)'
+    if [ -z "$heavy" ]; then
+      at='(^|[;&|(]) *'
+      heavy='tar_make\(|quarto_render|rmarkdown::render|devtools::(check|test|install|build)|testthat::test_|rcmdcheck::|renv::(install|restore|rebuild)|pak::|DEoptim|simInitAndSpades|spades\(|sf::st_read|st_read\(|fread\(|rasterize\(|download\.file'
+      heavy="$heavy|${at}(quarto +render|R +CMD +(check|build|INSTALL)|docker +run|dotnet +(build|test|publish)|dotnet +[^;&|]*Landis\.Console|[^ ;&|()]*Landis\.Console|[^ ;&|()]*landis-ii-[0-9]+(\.cmd)?[\"']?([ ;&|)]|$)|(apptainer|singularity) +(run|exec))"
+    fi
     if grep -Eq "$heavy" <<<"$n"; then
       deny "BLOCKED: '$host' is a control node, and this command is heavy compute.
 

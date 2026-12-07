@@ -13,9 +13,8 @@ set -uo pipefail
 payload="$(cat)"
 root="$(repo_root)"
 source_name="$(jq -r '.source // empty' <<<"$payload" 2>/dev/null)"
-minute="${HOOK_ONCE_NOW:-$(date -u +%Y%m%d%H%M)}"
-if hook_once "$payload" "session-shared-${source_name:-none}-${minute}"; then
-  session_shared_lines r-project-core:project-policy
+if hook_once "$payload" "session-shared-${source_name:-none}"; then
+  session_shared_lines
 fi
 
 # --- how defects get fixed --------------------------------------------------
@@ -35,7 +34,7 @@ echo "A second workaround for one symptom means stop and find the cause (skill: 
 # committing, when no skill is loaded.
 echo
 echo "Finished a feature, fix or refactor: before reporting it done or committing, run"
-echo "/code-review high and an intent review on it (skill: change-review)."
+echo "/code-review high and an intent review on it (skill: r-code-review:change-review)."
 
 # --- long-running work that is NOT ours -------------------------------------
 pats="$(policy_list '.longRunPatterns' | paste -sd'|' -)"

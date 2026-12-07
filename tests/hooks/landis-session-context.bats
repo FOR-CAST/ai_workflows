@@ -13,7 +13,6 @@ setup() {
   R="$BATS_TEST_TMPDIR/ext"
   make_landis_repo "$R"
   export CLAUDE_PROJECT_DIR="$R"
-  export HOOK_ONCE_NOW=202612051200
   export XDG_RUNTIME_DIR="$BATS_TEST_TMPDIR"
   PAYLOAD='{"session_id":"s1","source":"startup"}'
 }
@@ -21,8 +20,11 @@ setup() {
 @test "a LANDIS-II repo gets the rules line" {
   run "$G" <<<"$PAYLOAD"
   [ "$status" -eq 0 ]
-  echo "$output" | grep -qF 'LANDIS-II repo. Before a fix: search the repo'"'"'s issues and PRs, open and closed, for it (skill: upstream-pr).'
-  echo "$output" | grep -qF 'Posting upstream: skills upstream-issue, upstream-pr.'
+  echo "$output" | grep -qF 'LANDIS-II repo. Before a fix: search the repo'"'"'s issues and PRs, open and closed, for it (skill: landis-ii-dev:upstream-pr).'
+  echo "$output" | grep -qF 'Where a fix is already open or merged, build and test it rather than writing a second.'
+  echo "$output" | grep -qF '(skill: landis-ii-dev:tests-and-ci-first)'
+  echo "$output" | grep -qF '(skill: landis-ii-dev:change-review)'
+  echo "$output" | grep -qF 'Posting upstream: skills landis-ii-dev:upstream-issue, landis-ii-dev:upstream-pr.'
   echo "$output" | grep -q "^Host: "
   echo "$output" | grep -qF 'landis-ii-dev:project-policy'
   ! echo "$output" | grep -qF 'Below the minimum standard'
@@ -73,4 +75,14 @@ setup() {
   [ "$status" -eq 0 ]
   [ "$(echo "$output" | grep -c '^Host:')" -eq 1 ]
   echo "$output" | grep -qF 'LANDIS-II repo.'
+  echo "$output" | grep -qF 'Run /landis-ii-dev:project-policy to create one.'
+}
+
+@test "when r-project-core's copy runs first, it names landis-ii-dev's policy skill" {
+  run bash -c '{ "$1" <<<"$3"; "$2" <<<"$3"; }' _ "$CORE/session-context.sh" "$G" "$PAYLOAD"
+  [ "$status" -eq 0 ]
+  [ "$(echo "$output" | grep -c '^Host:')" -eq 1 ]
+  echo "$output" | grep -qF 'LANDIS-II repo.'
+  echo "$output" | grep -qF 'Run /landis-ii-dev:project-policy to create one.'
+  ! echo "$output" | grep -qF 'r-project-core:project-policy'
 }

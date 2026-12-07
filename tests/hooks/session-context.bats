@@ -98,7 +98,7 @@ path_without() {
 @test "states the review rule and names the skill that carries it" {
   run "$G" </dev/null
   [ "$status" -eq 0 ]
-  echo "$output" | grep -q 'skill: change-review'
+  echo "$output" | grep -qF 'skill: r-code-review:change-review'
   echo "$output" | grep -q '/code-review high'
 }
 
@@ -106,4 +106,14 @@ path_without() {
   run env -u USER "$G" </dev/null
   [ "$status" -eq 0 ]
   echo "$output" | grep -q '^Git:\|No policy file (.claude/r-project-policy.json or .claude/landis-ii-policy.json) found'
+}
+
+@test "names an old-prefix override that is still set, and its new name" {
+  # the old prefix is built in two pieces, as check-consistency.sh asks
+  old="FOR""CAST_HOST_PATTERNS"
+  run env "$old=nodeone" "$G" </dev/null
+  [ "$status" -eq 0 ]
+  echo "$output" | grep -qF "WARNING: $old is set but no longer read; set AI_WORKFLOWS_HOST_PATTERNS instead."
+  run "$G" </dev/null
+  [[ "$output" != *"no longer read"* ]]
 }
