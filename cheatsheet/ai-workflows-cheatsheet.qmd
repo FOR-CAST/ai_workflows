@@ -44,6 +44,12 @@ labels <- list(
   "r-landis-ii/skill/landis-inputs" = "before a LANDIS run",
   "r-landis-ii/skill/landis-outputs" = "reading a LANDIS map",
   "landis-ii-dev/skill/change-review" = "before a LANDIS-II PR",
+  "landis-ii-dev/skill/defect-analysis" = "output looks wrong",
+  "landis-ii-dev/skill/dotnet-conventions" = "csproj, NuGet, load fails",
+  "landis-ii-dev/skill/project-policy" = "set this plugin's policy",
+  "landis-ii-dev/skill/tests-and-ci-first" = "no tests or CI to lean on",
+  "landis-ii-dev/skill/upstream-issue" = "before an upstream issue",
+  "landis-ii-dev/skill/upstream-pr" = "a fix bound for upstream",
   "r-package-dev/skill/package-change-workflow" = "a package you maintain",
   "r-package-dev/skill/package-conventions" = "before air or document()",
   "r-package-dev/skill/package-dependencies" = "no visible global function",
@@ -96,10 +102,15 @@ labels <- list(
   "r-project-core/hook/guard-process-ownership.sh" = "killing what is not yours",
   "r-project-core/hook/guard-staging.sh" = "git add -A, commit -a",
   "r-project-core/hook/r-format-and-parse.sh" = "parses and formats your R",
-  "r-project-core/hook/session-context.sh" = "host, policy, runs, branch"
+  "r-project-core/hook/session-context.sh" = "host, policy, runs, branch",
+  "landis-ii-dev/hook/session-context.sh" = "rules, portability scan"
 )
 
-check_coverage(inv, labels)
+## landis-ii-dev carries copies of r-project-core's guards. A copy that is byte for
+## byte the same is folded into one line on the sheet and needs no label of its own;
+## a copy that has drifted is not folded, so check_coverage() asks for its label.
+shared_guards <- scan_shared_hooks(inv, "../plugins", "landis-ii-dev", "r-project-core")
+check_coverage(inv[!inv$id %in% shared_guards, ], labels)
 
 plugin_for <- c(
   "r-project-core" = "every R research project",
@@ -295,9 +306,9 @@ n_bundle <- sum(inv$kind == "bundle")
 
 ## Core first, then the domains in rough order of how often they apply.
 skill_order <- c("r-project-core", "r-targets", "r-geospatial", "r-package-dev",
-                 "r-reporting", "r-spades", "r-landis-ii", "landis-ii-dev",
-                 "r-code-review")
-stopifnot(setequal(skill_order, unique(inv$plugin[inv$kind == "skill"])))
+                 "r-reporting", "r-spades", "r-landis-ii", "r-code-review")
+## landis-ii-dev has a page of its own, so a LANDIS-II developer can print it alone.
+stopifnot(setequal(c(skill_order, "landis-ii-dev"), unique(inv$plugin[inv$kind == "skill"])))
 
 plugin_counts <- function(p) {
   paste0(
@@ -466,6 +477,40 @@ col_b <- c(
   paste0("#footnote-strip[A deny cannot be approved from the permission prompt; an ask can. ",
          "If a guard fires when it should not, the fix is almost always a policy value ",
          "rather than a code change.]")
+)
+
+emit("#cols2([", paste(col_a, collapse = "\n"), "], [", paste(col_b, collapse = "\n"), "])")
+```
+
+```{r}
+#| label: landis
+#| output: asis
+## Page 3 stands alone: a LANDIS-II developer without R prints only this page.
+n_reg_landis <- sum(inv$kind == "hook" & inv$plugin == "landis-ii-dev")
+stopifnot(length(shared_guards) > 0L)
+
+emit("#pagebreak()")
+emit(
+  "#titlebar(", typ_str("LANDIS-II development"), ", ",
+  typ_str("skills and guards for extension and library developers"), ", ",
+  typ_str("hooks fail open"), ")"
+)
+
+col_a <- c(
+  paste0("#panel(\"skills: when to reach for them\", count: \"",
+         n_of("landis-ii-dev", "skill"), "\")["),
+  panel_body(skill_cells("landis-ii-dev")),
+  "]"
+)
+
+col_b <- c(
+  paste0("#panel(\"hooks\", count: \"", n_reg_landis, " registrations\")["),
+  panel_body(c(
+    hook_cells("landis-ii-dev", "SessionStart", NA, "SessionStart"),
+    head_cell("PreToolUse", length(shared_guards)),
+    "mono(\"r-project-core's guards\"), note(\"one copy acts\")"
+  )),
+  "]"
 )
 
 emit("#cols2([", paste(col_a, collapse = "\n"), "], [", paste(col_b, collapse = "\n"), "])")
