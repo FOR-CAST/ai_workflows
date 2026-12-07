@@ -102,14 +102,22 @@ if [ "${#controllers[@]}" -gt 0 ]; then
     ## command, as written. Defaults: pipelines, renders, package tests and checks,
     ## source builds, .NET builds, LANDIS-II runs (dotnet, the console, landis-ii-N,
     ## apptainer/singularity), and data reads. R calls match anywhere, because they
-    ## sit inside Rscript -e strings. Commands match only in command position (the
-    ## start, or after ; & | or a parenthesis), so a commit message, a PR body, a
-    ## grep pattern or a path that names one is not heavy.
+    ## sit inside Rscript -e strings. Commands match only in command position, so a
+    ## commit message, a PR body, a grep pattern or a path that names one is not
+    ## heavy. Command position, built from the parts below: the start, or after
+    ## ; & | or (; then an optional shell keyword (do, then, else); then any number
+    ## of the prefixes time, nice [-n N], nohup, env, and VAR=val assignments.
+    ## A command inside bash -c "..." is not looked for.
     heavy="$(policy_list '.heavyCommands' | paste -sd'|' -)"
     if [ -z "$heavy" ]; then
-      at='(^|[;&|(]) *'
-      heavy='tar_make\(|quarto_render|rmarkdown::render|devtools::(check|test|install|build)|testthat::test_|rcmdcheck::|renv::(install|restore|rebuild)|pak::|DEoptim|simInitAndSpades|spades\(|sf::st_read|st_read\(|fread\(|rasterize\(|download\.file'
-      heavy="$heavy|${at}(quarto +render|R +CMD +(check|build|INSTALL)|docker +run|dotnet +(build|test|publish)|dotnet +[^;&|]*Landis\.Console|[^ ;&|()]*Landis\.Console|[^ ;&|()]*landis-ii-[0-9]+(\.cmd)?[\"']?([ ;&|)]|$)|(apptainer|singularity) +(run|exec))"
+      start='(^|[;&|(]) *'
+      keyword='((do|then|else) +)?'
+      assign='[A-Za-z_][A-Za-z0-9_]*=[^ ;&|()]*'
+      prefix="((time|nice( +-n +-?[0-9]+)?|nohup|env|$assign) +)*"
+      at="$start$keyword$prefix"
+      r_calls='tar_make\(|quarto_render|rmarkdown::render|devtools::(check|test|install|build)|testthat::test_|rcmdcheck::|renv::(install|restore|rebuild)|pak::|DEoptim|simInitAndSpades|spades\(|sf::st_read|st_read\(|fread\(|rasterize\(|download\.file'
+      commands="quarto +render|R +CMD +(check|build|INSTALL)|docker +run|dotnet +(build|test|publish)|dotnet +[^;&|]*Landis\.Console|[^ ;&|()]*Landis\.Console|[^ ;&|()]*landis-ii-[0-9]+(\.cmd)?[\"']?([ ;&|)]|$)|(apptainer|singularity) +(run|exec)"
+      heavy="$r_calls|$at($commands)"
     fi
     if grep -Eq "$heavy" <<<"$n"; then
       deny "BLOCKED: '$host' is a control node, and this command is heavy compute.

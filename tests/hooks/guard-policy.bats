@@ -189,9 +189,25 @@ setup() {
   done
 }
 
+@test "after a shell keyword or a command prefix, heavy commands are still heavy" {
+  with_policy "{\"controllerHosts\": [\"$(hostname -s)\"]}"
+  for c in \
+    'time dotnet build' \
+    'env X=1 dotnet test' \
+    'DOTNET_CLI_TELEMETRY_OPTOUT=1 dotnet build' \
+    'for p in a b; do dotnet test $p; done' \
+    'if true; then quarto render a.qmd; fi' \
+    'nice -n 10 R CMD check .'; do
+    bash_hook "$G" "$c"
+    [ "$(decision)" = deny ] || { echo "not denied: $c" >&2; false; }
+  done
+}
+
 @test "text that only names a heavy command is allowed on a control node" {
   with_policy "{\"controllerHosts\": [\"$(hostname -s)\"]}"
   for c in \
+    'git commit -m "time dotnet build"' \
+    'echo "do dotnet test"' \
     'git commit -m "run dotnet test in CI"' \
     'grep -rn Landis.Console src/' \
     'ls /opt/landis-ii-8' \
