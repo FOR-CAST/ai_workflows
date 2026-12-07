@@ -5,7 +5,9 @@
 The hooks are bash scripts. They need `bash`, `git` and `jq` on the `PATH`; without
 `jq` every r-project-core guard allows everything, and the session report says so.
 They are tested on Ubuntu 24.04 and 26.04 and on macOS. On Windows, run Claude Code
-inside WSL2; native Windows is not supported.
+inside WSL2; native Windows is not supported. The exception is `landis-ii-dev`,
+whose scripts also run under the bash of Git for Windows (Git Bash) with `jq` on the
+`PATH`, for example after `winget install jqlang.jq`. CI does not test that setup.
 
 ## Add the marketplace
 
@@ -52,7 +54,7 @@ instead of six.
 | `r-bundle-research` | `r-project-core`, `r-geospatial`, `r-reporting`, `r-code-review`, `r-package-dev` (and r-lib through it) |
 | `r-bundle-targets` | `r-bundle-research` plus `r-targets` |
 | `r-bundle-spades` | `r-bundle-research` plus `r-spades` |
-| `r-bundle-landis` | `r-bundle-research` plus `r-landis-ii` |
+| `r-bundle-landis` | `r-bundle-research` plus `r-landis-ii` and `landis-ii-dev` |
 
 `r-bundle-research` carries no framework. Add the bundle for each framework the
 project actually uses: a SpaDES project run from a `{targets}` pipeline enables
@@ -107,9 +109,74 @@ by enabling it here -- Claude Code reports it as not installed and shows the
 they trust the folder in a session; the `claude plugin` CLI on its own does not
 read project settings, so run the install from inside a session in the project.
 
+### A LANDIS-II clone
+
+For someone who develops a LANDIS-II extension or library and uses no R. Enable
+`landis-ii-dev` in this clone only, and turn the R plugins off in case they are
+installed for your user.
+
+1. Add the marketplace, once, from inside Claude Code:
+
+   ```sh
+   /plugin marketplace add FOR-CAST/ai_workflows
+   ```
+
+2. Create `.claude/settings.local.json` in the clone. Claude Code reads this file
+   only on your machine and nothing here is committed:
+
+   ```json
+   {
+     "enabledPlugins": {
+       "landis-ii-dev@ai-workflows": true,
+       "r-bundle-landis@ai-workflows": false,
+       "r-bundle-research@ai-workflows": false,
+       "r-bundle-spades@ai-workflows": false,
+       "r-bundle-targets@ai-workflows": false,
+       "r-code-review@ai-workflows": false,
+       "r-geospatial@ai-workflows": false,
+       "r-landis-ii@ai-workflows": false,
+       "r-package-dev@ai-workflows": false,
+       "r-project-core@ai-workflows": false,
+       "r-reporting@ai-workflows": false,
+       "r-spades@ai-workflows": false,
+       "r-targets@ai-workflows": false
+     }
+   }
+   ```
+
+3. Keep the settings file and the policy file out of the fork's commits. Add both to
+   `.git/info/exclude`, which git reads but never commits. The path is the same under
+   Git for Windows.
+
+   In Git Bash, WSL or a Unix shell:
+
+   ```sh
+   printf '%s\n' '.claude/settings.local.json' '.claude/landis-ii-policy.json' >> "$(git rev-parse --git-path info/exclude)"
+   ```
+
+   In PowerShell:
+
+   ```powershell
+   Add-Content (git rev-parse --git-path info/exclude) '.claude/settings.local.json','.claude/landis-ii-policy.json'
+   ```
+
+   `git rev-parse --git-path info/exclude` gives the right file when `.git` is a
+   file (a worktree or submodule). Check that the lines are not already there.
+
+4. Start Claude Code in the clone and run `/landis-ii-dev:project-policy`. It asks
+   for the values it writes to `.claude/landis-ii-policy.json`. The hooks need
+   `bash`, `git` and `jq`; see Requirements above for Windows.
+
+In a repo that tracks a `*.csproj` mentioning `Landis.`, the `SessionStart` hook then
+prints the development rules and the repo's portability findings. Elsewhere it prints
+nothing. A project that also runs LANDIS-II from R enables `r-bundle-landis`
+instead, which includes `landis-ii-dev`.
+
 ## The project policy file
 
-Create `.claude/r-project-policy.json` in each repo:
+Create `.claude/r-project-policy.json` in each R repo (a LANDIS-II clone uses
+`.claude/landis-ii-policy.json`, above; the keys are the same, and when a directory
+holds both files the r-project one is read):
 
 ```sh
 # in Claude Code

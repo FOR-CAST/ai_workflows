@@ -21,7 +21,7 @@ Nine plugins, organized by the kind of work they support:
 | **r-geospatial** | GIS / spatial analysis | terra and sf across process boundaries, geometry hygiene, large-raster strategies |
 | **r-spades** | SpaDES module development | the module metadata contract, `.inputObjects` timing, caching lessons |
 | **r-landis-ii** | LANDIS-II integration | input preflight validation, output-reading rules |
-| **landis-ii-dev** | LANDIS-II extension and library development (C#/.NET) | review of each finished change and each pull request against the user guide, upstream history, the shared random-number stream and version strings |
+| **landis-ii-dev** | LANDIS-II extension and library development (C#/.NET); needs no R | defect analysis, upstream issue and pull-request drafting, tests and CI before a fix, .NET build conventions, review of each finished change and pull request against the user guide and upstream history, project policy -- plus 7 guardrail hooks and a portability scan |
 | **r-reporting** | reports, provenance | writing for a stated audience (always asks who), summary-first structure, plain language; Quarto path traps, deriving numbers from the pipeline, manifests and receipts |
 | **r-code-review** | software review | four read-only review subagents; a change review that runs `/code-review` and an intent review on every finished change; the verification method |
 
@@ -82,7 +82,9 @@ package installation, so hardcoding either side would be wrong somewhere.
 ```
 
 Run `/r-project-core:project-policy` to generate one. Without the file, only the
-universally-safe guards stay active.
+universally-safe guards stay active. A LANDIS-II clone uses
+`.claude/landis-ii-policy.json` instead, written by `/landis-ii-dev:project-policy`;
+see [docs/installation.md](docs/installation.md#a-landis-ii-clone).
 
 ## Documentation
 

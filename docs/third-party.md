@@ -56,7 +56,7 @@ so put "plans and specs go in `_tmp/`, uncommitted" in the project `CLAUDE.md`.
 | `/code-review` | built-in | general bugs on the diff or a PR | `--comment` publishes. `change-review` (in `r-code-review` and `landis-ii-dev`) runs it at high effort beside an intent review |
 | `critical-code-reviewer` | `posit-dev@posit-dev-skills` | a collaborator's PR to your package | drafts, then pending review, then submit -- each on request; flags `df`/`x` naming in analysis code |
 | `receiving-code-review` | superpowers | acting on review feedback | verify each item before changing code |
-| `requesting-code-review` | superpowers | after a task or a feature, the same moment as `change-review` | its reviewer sees the diff and the context it is handed, not the history or docs; run `change-review` instead |
+| `requesting-code-review` | superpowers | after a task or a feature, the same moment as `change-review` | its reviewer sees the diff and the context it is handed, not the history or docs; run `change-review` (`r-code-review`, or `landis-ii-dev` in a LANDIS-II repo) instead |
 | `/pr-review-toolkit:review-pr errors tests` | `pr-review-toolkit@claude-plugins-official` | silent `tryCatch()` / fallback hunting | agents assume JS and Sentry; ~6 KB of agent descriptions always loaded |
 | `/security-review` | built-in | before opening a repo to the public | on demand |
 
@@ -96,7 +96,7 @@ lists skills that are never invoked.
 | `github` MCP | its writes are MCP tools, which `guard-mcp.sh` can only judge by name; `gh` is covered by exact command patterns. Prefer `gh`. |
 | `security-guidance` | its LLM review skips `.R`, `.qmd`, `.Rmd`; model call after each turn and each commit; pip-builds a venv at session start. If kept: `ENABLE_STOP_REVIEW=0` in shared worktrees. |
 | `using-git-worktrees` | a new worktree has no renv library, `_targets/` store, `_local.R`/`_hosts.R` or untracked inputs; may commit a `.gitignore` edit. |
-| `finishing-a-development-branch` | offers local merge or push-and-PR with no CI step. |
+| `finishing-a-development-branch` | offers local merge or push-and-PR with no CI step. In a LANDIS-II repo, `tests-and-ci-first` and `upstream-pr` (`landis-ii-dev`) say how a fix reaches the upstream repository. |
 | `implement` (posit-dev) | 3-5 parallel implementers in one worktree; rebases fresh branches. |
 | `ralph-loop` | Stop hook replays the prompt, unlimited iterations by default. |
 | `claude-code-setup` | JS-oriented detection; recommends plugins rejected here. |

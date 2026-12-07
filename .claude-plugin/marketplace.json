@@ -13,7 +13,7 @@
     {
       "name": "landis-ii-dev",
       "source": "./plugins/landis-ii-dev",
-      "description": "Developing LANDIS-II extensions and libraries in C#/.NET, in a fork with pull requests to the upstream repository. Holds a review of every finished change and every pull request, and skills for analysing a defect, writing an upstream issue and pull request, writing the test and CI first, and .NET build conventions.",
+      "description": "Developing LANDIS-II extensions and libraries in C#/.NET, in a fork with pull requests to the upstream repository. Needs no R. Holds a review of every finished change and every pull request, skills for analysing a defect, writing an upstream issue and pull request, writing the test and CI first, .NET build conventions, and a project policy file, and guard hooks against destructive commands, sweeping git staging, credentials, other users' processes and leaked machine names.",
       "category": "research-software",
       "keywords": [
         "landis-ii",
