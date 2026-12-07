@@ -339,6 +339,9 @@ emit(
 ## the right column is the reference. That keeps the skills index whole rather than
 ## splitting it across the fold, and puts install inside the first column a reader
 ## scans rather than halfway down the second.
+## landis-ii-dev's subagent is on its own page.
+front_agents <- inv$id[inv$kind == "agent" & inv$plugin != "landis-ii-dev"]
+
 col_a <- c(
   "#panel(\"plugins\", count: \"skills / hooks / subagents\")[",
   paste0("#rows3(", paste(vapply(names(plugin_for), function(p) {
@@ -396,9 +399,9 @@ col_b <- c(
   paste0("#panel(\"skills: when to reach for them\", count: \"", n_skill, "\")["),
   panel_body(unlist(lapply(skill_order, skill_cells))),
   "]",
-  paste0("#panel(\"review subagents\", count: \"", n_agent, ", read-only\")["),
+  paste0("#panel(\"review subagents\", count: \"", length(front_agents), ", read-only\")["),
   panel_body(vapply(
-    inv$id[inv$kind == "agent"],
+    front_agents,
     function(id) {
       ## Two plugins may ship an agent of the same name; show those qualified.
       bare <- sub("^.*/", "", inv$id[inv$kind == "agent"])
@@ -509,6 +512,16 @@ col_b <- c(
     hook_cells("landis-ii-dev", "SessionStart", NA, "SessionStart"),
     head_cell("PreToolUse", length(shared_guards)),
     "mono(\"r-project-core's guards\"), note(\"one copy acts\")"
+  )),
+  "]",
+  paste0("#panel(\"review subagents\", count: \"", n_of("landis-ii-dev", "agent"),
+         ", read-only\")["),
+  panel_body(vapply(
+    inv$id[inv$kind == "agent" & inv$plugin == "landis-ii-dev"],
+    function(id) {
+      paste0("mono(", typ_str(sub("^.*/", "", id)), "), note(", typ_str(labels[[id]]), ")")
+    },
+    character(1L)
   )),
   "]"
 )
