@@ -44,10 +44,10 @@ if [ "$is_landis" -eq 1 ]; then
   echo "LANDIS-II repo. Before a fix: search the repo's issues and PRs, open and closed, for it (skill: landis-ii-dev:upstream-pr). Where a fix is already open or merged, build and test it rather than writing a second. Changing code with no test for it: build the test first. No CI: add it as its own PR first (skill: landis-ii-dev:tests-and-ci-first). Finished change: /code-review high and an intent review (skill: landis-ii-dev:change-review). Posting upstream: skills landis-ii-dev:upstream-issue, landis-ii-dev:upstream-pr."
   findings="$(bash "$(dirname "$0")/portability-scan.sh" --max 5 "$root" 2>/dev/null)" || findings=""
   if [ -n "$findings" ]; then
-    echo "Below the minimum standard (skill: tests-and-ci-first):"
+    echo "Below the minimum standard (skill: landis-ii-dev:tests-and-ci-first):"
     printf '%s\n' "$findings"
   fi
 else
-  echo "A LANDIS-II run that looks wrong: skill defect-analysis before any workaround."
+  echo "A LANDIS-II run that looks wrong: skill landis-ii-dev:defect-analysis before any workaround."
 fi
 exit 0

@@ -115,8 +115,11 @@ if [ "${#controllers[@]}" -gt 0 ]; then
       assign='[A-Za-z_][A-Za-z0-9_]*=[^ ;&|()]*'
       prefix="((time|nice( +-n +-?[0-9]+)?|nohup|env|$assign) +)*"
       at="$start$keyword$prefix"
+      ## an optional directory before the command word (/usr/bin/dotnet); the console
+      ## and landis-ii-N patterns already take any prefix
+      path='([^ ;&|()]*/)?'
       r_calls='tar_make\(|quarto_render|rmarkdown::render|devtools::(check|test|install|build)|testthat::test_|rcmdcheck::|renv::(install|restore|rebuild)|pak::|DEoptim|simInitAndSpades|spades\(|sf::st_read|st_read\(|fread\(|rasterize\(|download\.file'
-      commands="quarto +render|R +CMD +(check|build|INSTALL)|docker +run|dotnet +(build|test|publish)|dotnet +[^;&|]*Landis\.Console|[^ ;&|()]*Landis\.Console|[^ ;&|()]*landis-ii-[0-9]+(\.cmd)?[\"']?([ ;&|)]|$)|(apptainer|singularity) +(run|exec)"
+      commands="${path}quarto +render|${path}R +CMD +(check|build|INSTALL)|${path}docker +run|${path}dotnet +(build|test|publish)|${path}dotnet +[^;&|]*Landis\.Console|[^ ;&|()]*Landis\.Console|[^ ;&|()]*landis-ii-[0-9]+(\.cmd)?[\"']?([ ;&|)]|$)|${path}(apptainer|singularity) +(run|exec)"
       heavy="$r_calls|$at($commands)"
     fi
     if grep -Eq "$heavy" <<<"$n"; then

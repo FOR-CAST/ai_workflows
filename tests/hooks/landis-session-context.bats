@@ -35,7 +35,7 @@ setup() {
   git -C "$R" add src/Extra.csproj
   run "$G" <<<"$PAYLOAD"
   [ "$status" -eq 0 ]
-  echo "$output" | grep -qF 'Below the minimum standard (skill: tests-and-ci-first):'
+  echo "$output" | grep -qF 'Below the minimum standard (skill: landis-ii-dev:tests-and-ci-first):'
   echo "$output" | grep -q 'src/Extra.csproj:4: hintpath-absolute:'
 }
 
@@ -57,7 +57,7 @@ setup() {
   echo '{"enabledPlugins":{"r-landis-ii@ai-workflows":true}}' >"$P/.claude/settings.local.json"
   run "$G" <<<"$PAYLOAD"
   [ "$status" -eq 0 ]
-  echo "$output" | grep -qF 'A LANDIS-II run that looks wrong: skill defect-analysis before any workaround.'
+  echo "$output" | grep -qF 'A LANDIS-II run that looks wrong: skill landis-ii-dev:defect-analysis before any workaround.'
   ! echo "$output" | grep -qF 'LANDIS-II repo.'
   # an R project is sent to r-project-core's policy skill, which writes the R keys
   echo "$output" | grep -qF 'Run /r-project-core:project-policy to create one.'

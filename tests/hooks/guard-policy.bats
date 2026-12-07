@@ -203,6 +203,17 @@ setup() {
   done
 }
 
+@test "a heavy command run by its path is still heavy" {
+  with_policy "{\"controllerHosts\": [\"$(hostname -s)\"]}"
+  for c in \
+    '/usr/bin/dotnet build' \
+    './landis-ii-8.cmd s.txt' \
+    '/usr/local/bin/quarto render a.qmd'; do
+    bash_hook "$G" "$c"
+    [ "$(decision)" = deny ] || { echo "not denied: $c" >&2; false; }
+  done
+}
+
 @test "text that only names a heavy command is allowed on a control node" {
   with_policy "{\"controllerHosts\": [\"$(hostname -s)\"]}"
   for c in \
