@@ -276,8 +276,9 @@ skill_cells <- function(plugin) {
   )
 }
 
-hook_cells <- function(plugin, event, matcher, title) {
-  rows <- inv[inv$plugin == plugin & inv$kind == "hook" & inv$event == event, ]
+hook_cells <- function(plugin, event, matcher, title, skip = character()) {
+  rows <- inv[inv$plugin == plugin & inv$kind == "hook" & inv$event == event &
+                !inv$id %in% skip, ]
   rows <- if (is.na(matcher)) {
     rows[is.na(rows$matcher), ]
   } else {
@@ -420,7 +421,11 @@ col_b <- c(
   "#notepara[#emph[What to pair with these, and avoid: docs/third-party.md.]]",
   "]",
   paste0("#footnote-strip[#scoped = paths-scoped, wakes only on matching files. ",
-         "/name = slash command only. Counts: skills / hooks / subagents.]")
+         "/name = slash command only. Counts: skills / hooks / subagents. The totals and ",
+         "the landis-ii-dev row include its ", n_of("landis-ii-dev", "skill"), " skills, ",
+         length(unique(inv$id[inv$plugin == "landis-ii-dev" & inv$kind == "hook"])),
+         " hooks and ", n_of("landis-ii-dev", "agent"),
+         " subagent, which are on page 3.]")
 )
 
 emit("#cols2([", paste(col_a, collapse = "\n"), "], [", paste(col_b, collapse = "\n"), "])")
@@ -489,8 +494,31 @@ emit("#cols2([", paste(col_a, collapse = "\n"), "], [", paste(col_b, collapse = 
 #| label: landis
 #| output: asis
 ## Page 3 stands alone: a LANDIS-II developer without R prints only this page.
-n_reg_landis <- sum(inv$kind == "hook" & inv$plugin == "landis-ii-dev")
 stopifnot(length(shared_guards) > 0L)
+
+## Every landis-ii-dev hook that is not a folded copy gets its own row, grouped by
+## event and matcher, so a guard copy that has drifted from r-project-core's still
+## shows up here instead of vanishing from the sheet.
+own <- inv[inv$kind == "hook" & inv$plugin == "landis-ii-dev" &
+             !inv$id %in% shared_guards, ]
+landis_rows <- character()
+groups <- unique(own[, c("event", "matcher")])
+for (i in seq_len(nrow(groups))) {
+  ev <- groups$event[i]
+  m <- groups$matcher[i]
+  title <- if (is.na(m)) ev else paste0(ev, " / ", m)
+  landis_rows <- c(landis_rows, hook_cells("landis-ii-dev", ev, m, title, skip = shared_guards))
+}
+shown <- sum(grepl("^mono\\(", landis_rows))
+if (shown != nrow(own)) {
+  stop("page 3 shows ", shown, " landis-ii-dev hook registrations but ", nrow(own),
+       " are not folded: ", paste(unique(own$id), collapse = ", "), call. = FALSE)
+}
+n_landis_hooks <- length(unique(own$id)) + length(shared_guards)
+shared_cells <- c(
+  head_cell("PreToolUse, shared with r-project-core", length(shared_guards)),
+  "mono(\"r-project-core's guards\"), note(\"one copy acts\")"
+)
 
 emit("#pagebreak()")
 emit(
@@ -507,12 +535,14 @@ col_a <- c(
 )
 
 col_b <- c(
-  paste0("#panel(\"hooks\", count: \"", n_reg_landis, " registrations\")["),
-  panel_body(c(
-    hook_cells("landis-ii-dev", "SessionStart", NA, "SessionStart"),
-    head_cell("PreToolUse", length(shared_guards)),
-    "mono(\"r-project-core's guards\"), note(\"one copy acts\")"
-  )),
+  paste0("#panel(\"hooks\", count: \"", n_landis_hooks, "\")["),
+  panel_body(c(landis_rows, shared_cells)),
+  paste0("#notepara[", length(shared_guards), " guards, also shipped in the R plugin ",
+         "r-project-core (no R needed here). They deny or ask before: discarding ",
+         "unsaved work (a hard reset, a force push), git add -A, killing processes ",
+         "you did not start, reading or committing credentials, naming a machine in ",
+         "published text, MCP tools that write, and heavy jobs on a control node. ",
+         "Where both plugins are on, one copy acts.]"),
   "]",
   paste0("#panel(\"review subagents\", count: \"", n_of("landis-ii-dev", "agent"),
          ", read-only\")["),
@@ -523,7 +553,9 @@ col_b <- c(
     },
     character(1L)
   )),
-  "]"
+  "]",
+  paste0("#footnote-strip[/name = slash command only. Hooks fail open: a guard that ",
+         "errors never blocks a command.]")
 )
 
 emit("#cols2([", paste(col_a, collapse = "\n"), "], [", paste(col_b, collapse = "\n"), "])")
