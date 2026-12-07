@@ -57,6 +57,9 @@ setup() {
   [ "$status" -eq 0 ]
   echo "$output" | grep -qF 'A LANDIS-II run that looks wrong: skill defect-analysis before any workaround.'
   ! echo "$output" | grep -qF 'LANDIS-II repo.'
+  # an R project is sent to r-project-core's policy skill, which writes the R keys
+  echo "$output" | grep -qF 'Run /r-project-core:project-policy to create one.'
+  ! echo "$output" | grep -qF 'landis-ii-dev:project-policy'
   # a later file that sets it false switches the line off
   echo '{"enabledPlugins":{"r-landis-ii@ai-workflows":false}}' >"$P/.claude/settings.local.json"
   mkdir -p "$HOME/.claude"

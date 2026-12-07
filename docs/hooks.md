@@ -148,8 +148,9 @@ acts and the other exits silently. `SessionStart` has no `tool_use_id`, so
 `session-context.sh` passes a key that starts `session-shared-` and holds the source
 and the minute, and the lock is then by session and key. Directories older than a day
 are removed. If `jq` is missing, or the payload has no `session_id` or no usable id,
-there is no lock and every copy acts, so the failure is a repeated message, not a
-missing one.
+there is no lock and every copy acts. If the lock `mkdir` fails for any other reason
+(a full or read-only disk), the copy acts unless the lock already exists. So a
+failure gives a repeated message, never a missing one.
 
 ## Policy-driven guards
 

@@ -41,10 +41,14 @@ fi
 
 [ "$is_landis" -eq 1 ] || [ "$r_line" -eq 1 ] || exit 0
 
+# Name the project-policy skill by repo kind, not by which copy wins the lock: an R
+# project needs r-project-core's, which writes the R keys too.
+policy_skill="r-project-core:project-policy"
+[ "$is_landis" -eq 1 ] && policy_skill="landis-ii-dev:project-policy"
 source_name="$(jq -r '.source // empty' <<<"$payload" 2>/dev/null)"
 minute="${HOOK_ONCE_NOW:-$(date -u +%Y%m%d%H%M)}"
 if hook_once "$payload" "session-shared-${source_name:-none}-${minute}"; then
-  session_shared_lines landis-ii-dev:project-policy
+  session_shared_lines "$policy_skill"
   echo
 fi
 

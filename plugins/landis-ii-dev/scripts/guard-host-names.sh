@@ -12,7 +12,7 @@
 #                   config (a _hosts.R and its shipped .example).
 #                   AI_WORKFLOWS_HOST_PATTERNS (space-separated) overrides this list for
 #                   one session.
-#   An entry in the policy file may contain spaces ("Williams Lake"): the lists are
+#   An entry in the policy file may contain spaces ("Example Valley"): the lists are
 #   kept one entry per line, so an entry is never split into words.
 #   forbiddenTerms  names this project must never publish, anywhere: another
 #                   client, a reference project.

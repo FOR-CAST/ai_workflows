@@ -31,6 +31,16 @@ id_payload() {
   [ "$(decision)" = deny ]
 }
 
+@test "a lock that cannot be created does not silence the guard" {
+  [ "$(id -u)" -ne 0 ] || skip "root ignores directory permissions"
+  d="$XDG_RUNTIME_DIR/claude-hook-once-$(id -u)/s1"
+  mkdir -p "$d"
+  chmod 500 "$d"
+  hook "$G" "$(id_payload s1 t1 'git add -A')"
+  chmod 700 "$d"
+  [ "$(decision)" = deny ]
+}
+
 @test "a payload without ids always acts" {
   bash_hook "$G" 'git add -A'
   [ "$(decision)" = deny ]

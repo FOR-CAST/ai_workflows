@@ -154,7 +154,9 @@ ask_user() {
 # A SessionStart payload has no tool_use_id, so a key starting "session-shared-"
 # locks by session and key alone (the caller puts the source and the minute in it).
 # No lock, so act, when jq is missing, the payload is empty or not JSON, or it has
-# no session_id, or neither a tool_use_id nor a session-shared key.
+# no session_id, or neither a tool_use_id nor a session-shared key. Act too when the
+# lock mkdir fails and the lock does not exist (a full or read-only disk): only a
+# lock another copy holds makes this copy stand down.
 hook_once() {
   local payload="$1" key="$2" sid tid base name
   command -v jq >/dev/null 2>&1 || return 0
@@ -171,11 +173,10 @@ hook_once() {
   # ids become path parts: refuse anything that could leave the lock directory
   case "$sid$name" in */* | *..*) return 0 ;; esac
   base="${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/claude-hook-once-$(id -u)"
-  [ -n "$base" ] || return 0
   mkdir -p "$base" 2>/dev/null && chmod 700 "$base" 2>/dev/null || return 0
   find "$base" -mindepth 1 -maxdepth 1 -type d -mmin +1440 -exec rm -rf {} + 2>/dev/null
   mkdir -p "$base/$sid" 2>/dev/null || return 0
-  mkdir "$base/$sid/$name" 2>/dev/null
+  mkdir "$base/$sid/$name" 2>/dev/null || [ ! -d "$base/$sid/$name" ]
 }
 
 # session_shared_lines <skill>: the SessionStart lines every plugin that ships a
@@ -194,8 +195,8 @@ session_shared_lines() {
   # find nothing to check and allow every call, with no sign that they are off.
   if ! command -v jq >/dev/null 2>&1; then
     echo
-    echo "**WARNING: jq not found** -- the r-project-core guards (and r-package-dev's) read"
-    echo "their input with jq, so without it they allow everything. Install jq and restart."
+    echo "**WARNING: jq not found** -- the guards read their input with jq, so without it"
+    echo "they allow everything. Install jq and restart."
   fi
 
   role="unspecified"

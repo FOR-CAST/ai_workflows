@@ -349,13 +349,13 @@ with_terms_project() {
 }
 
 @test "an entry with a space is one pattern, not two words" {
-  POLICY='{"forbiddenTerms": ["Williams Lake"], "hostPatterns": ["node one"]}'
+  POLICY='{"forbiddenTerms": ["Example Valley"], "hostPatterns": ["node one"]}'
   with_host_project
-  hook "$(GUARD)" "$(write_payload "$CLAUDE_PROJECT_DIR/code.R" '# lake level per Williams; one node')"
+  hook "$(GUARD)" "$(write_payload "$CLAUDE_PROJECT_DIR/code.R" '# valley floor per Example; one node')"
   [ "$(decision)" = none ]
-  hook "$(GUARD)" "$(write_payload "$CLAUDE_PROJECT_DIR/code.R" '# plots near Williams Lake')"
+  hook "$(GUARD)" "$(write_payload "$CLAUDE_PROJECT_DIR/code.R" '# plots near Example Valley')"
   [ "$(decision)" = ask ]
-  [[ "$(reason)" == *"Williams Lake"* ]]
+  [[ "$(reason)" == *"Example Valley"* ]]
   hook "$(GUARD)" "$(write_payload "$CLAUDE_PROJECT_DIR/code.R" '# ran on node one')"
   [ "$(decision)" = ask ]
 }

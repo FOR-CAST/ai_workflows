@@ -92,6 +92,7 @@ path_without() {
   echo "$output" | grep -q 'file:line'
   echo "$output" | grep -q 'issues and PRs'
   echo "$output" | grep -q 'already open or merged'
+  echo "$output" | grep -qF 'if your branch lacks a merged fix, offer to move the branch onto it.'
 }
 
 @test "states the review rule and names the skill that carries it" {
