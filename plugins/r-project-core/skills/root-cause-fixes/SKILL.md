@@ -52,7 +52,7 @@ means the existing idiom went unread.
 | "Add a test later" | Later, the next caller finds the bug instead. |
 | "The new test fails, but not because of my fix" | Then it tests nothing yet. That failure is a defect too. |
 | "One more guard and it holds" | That is the second workaround. |
-| "Upstream merged a fix, but my branch lacks it" | Move the branch onto the fix and test it there; do not write it again. |
+| "Upstream merged a fix, but my branch lacks it" | Offer to move the branch onto it, and test the fix there; do not write it again. |
 
 Proving the fix is right, not just that it ran: `verification-method` in
 `r-code-review`.
