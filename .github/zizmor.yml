@@ -7,3 +7,6 @@ rules:
       ## with nothing to bump it, because Dependabot only maintains .github/workflows.
       ## The file tells the copier to pin and enable Dependabot in their own repo.
       - check.yaml
+      ## The same holds for the workflow in landis-ii-dev's CI reference, which CI
+      ## extracts to landis-ci.yml; its Dependabot block keeps the copier's tags current.
+      - landis-ci.yml

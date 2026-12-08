@@ -270,17 +270,17 @@ stage() {
 
 ## ------------------------------------------------------------- session env --
 
-@test "FORCAST_HOST_PATTERNS works without a policy file" {
+@test "AI_WORKFLOWS_HOST_PATTERNS works without a policy file" {
   isolate_project
-  FORCAST_HOST_PATTERNS='nodeone nodetwo' bash_hook "$(GUARD)" 'git commit -m "on nodetwo"'
+  AI_WORKFLOWS_HOST_PATTERNS='nodeone nodetwo' bash_hook "$(GUARD)" 'git commit -m "on nodetwo"'
   [ "$(decision)" = ask ]
 }
 
-@test "FORCAST_HOST_PATTERNS overrides the policy file" {
+@test "AI_WORKFLOWS_HOST_PATTERNS overrides the policy file" {
   with_host_project
-  FORCAST_HOST_PATTERNS='nodethree' bash_hook "$(GUARD)" 'git commit -m "on nodeone"'
+  AI_WORKFLOWS_HOST_PATTERNS='nodethree' bash_hook "$(GUARD)" 'git commit -m "on nodeone"'
   [ "$(decision)" = none ]
-  FORCAST_HOST_PATTERNS='nodethree' bash_hook "$(GUARD)" 'git commit -m "on nodethree"'
+  AI_WORKFLOWS_HOST_PATTERNS='nodethree' bash_hook "$(GUARD)" 'git commit -m "on nodethree"'
   [ "$(decision)" = ask ]
 }
 
@@ -349,13 +349,13 @@ with_terms_project() {
 }
 
 @test "an entry with a space is one pattern, not two words" {
-  POLICY='{"forbiddenTerms": ["Williams Lake"], "hostPatterns": ["node one"]}'
+  POLICY='{"forbiddenTerms": ["Example Valley"], "hostPatterns": ["node one"]}'
   with_host_project
-  hook "$(GUARD)" "$(write_payload "$CLAUDE_PROJECT_DIR/code.R" '# lake level per Williams; one node')"
+  hook "$(GUARD)" "$(write_payload "$CLAUDE_PROJECT_DIR/code.R" '# valley floor per Example; one node')"
   [ "$(decision)" = none ]
-  hook "$(GUARD)" "$(write_payload "$CLAUDE_PROJECT_DIR/code.R" '# plots near Williams Lake')"
+  hook "$(GUARD)" "$(write_payload "$CLAUDE_PROJECT_DIR/code.R" '# plots near Example Valley')"
   [ "$(decision)" = ask ]
-  [[ "$(reason)" == *"Williams Lake"* ]]
+  [[ "$(reason)" == *"Example Valley"* ]]
   hook "$(GUARD)" "$(write_payload "$CLAUDE_PROJECT_DIR/code.R" '# ran on node one')"
   [ "$(decision)" = ask ]
 }

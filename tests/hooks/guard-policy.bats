@@ -158,6 +158,90 @@ setup() {
   [ "$(decision)" = none ]
 }
 
+@test ".NET builds and LANDIS-II runs are heavy on a control node" {
+  with_policy "{\"controllerHosts\": [\"$(hostname -s)\"]}"
+  for c in \
+    'dotnet build -c Release' \
+    'dotnet test' \
+    'dotnet publish' \
+    'dotnet Landis.Console.dll scenario.txt' \
+    'landis-ii-8.cmd scenario.txt' \
+    'apptainer exec landis.sif true' \
+    'singularity run landis.sif'; do
+    bash_hook "$G" "$c"
+    [ "$(decision)" = deny ] || { echo "not denied: $c" >&2; false; }
+  done
+}
+
+@test "heavy commands count only in command position" {
+  with_policy "{\"controllerHosts\": [\"$(hostname -s)\"]}"
+  for c in \
+    'dotnet build' \
+    'cd x && dotnet test' \
+    'dotnet /opt/x/Landis.Console.dll s.txt' \
+    'landis-ii-8.cmd scenario.txt' \
+    'quarto render a.qmd' \
+    'R CMD check .' \
+    '(docker run img)' \
+    "Rscript -e 'targets::tar_make()'"; do
+    bash_hook "$G" "$c"
+    [ "$(decision)" = deny ] || { echo "not denied: $c" >&2; false; }
+  done
+}
+
+@test "after a shell keyword or a command prefix, heavy commands are still heavy" {
+  with_policy "{\"controllerHosts\": [\"$(hostname -s)\"]}"
+  for c in \
+    'time dotnet build' \
+    'env X=1 dotnet test' \
+    'DOTNET_CLI_TELEMETRY_OPTOUT=1 dotnet build' \
+    'for p in a b; do dotnet test $p; done' \
+    'if true; then quarto render a.qmd; fi' \
+    'nice -n 10 R CMD check .'; do
+    bash_hook "$G" "$c"
+    [ "$(decision)" = deny ] || { echo "not denied: $c" >&2; false; }
+  done
+}
+
+@test "a heavy command run by its path is still heavy" {
+  with_policy "{\"controllerHosts\": [\"$(hostname -s)\"]}"
+  for c in \
+    '/usr/bin/dotnet build' \
+    './landis-ii-8.cmd s.txt' \
+    '/usr/local/bin/quarto render a.qmd'; do
+    bash_hook "$G" "$c"
+    [ "$(decision)" = deny ] || { echo "not denied: $c" >&2; false; }
+  done
+}
+
+@test "text that only names a heavy command is allowed on a control node" {
+  with_policy "{\"controllerHosts\": [\"$(hostname -s)\"]}"
+  for c in \
+    'git commit -m "time dotnet build"' \
+    'echo "do dotnet test"' \
+    'git commit -m "run dotnet test in CI"' \
+    'grep -rn Landis.Console src/' \
+    'ls /opt/landis-ii-8' \
+    'gh pr create --body "... quarto render ..."'; do
+    bash_hook "$G" "$c"
+    [ "$(decision)" = none ] || { echo "denied: $c" >&2; false; }
+  done
+}
+
+@test "heavyCommands from the policy match anywhere, as written" {
+  with_policy "{\"controllerHosts\": [\"$(hostname -s)\"], \"heavyCommands\": [\"dotnet +test\"]}"
+  bash_hook "$G" 'git commit -m "run dotnet test in CI"'
+  [ "$(decision)" = deny ]
+  bash_hook "$G" 'quarto render a.qmd'
+  [ "$(decision)" = none ]
+}
+
+@test ".NET builds are allowed on a host not in controllerHosts" {
+  with_policy '{"controllerHosts": ["some-other-host"]}'
+  bash_hook "$G" 'dotnet build -c Release'
+  [ "$(decision)" = none ]
+}
+
 ## ---------------------------------------------------------- R binary pin --
 
 @test "rBinary advises on a bare Rscript and is silent on the pinned one" {

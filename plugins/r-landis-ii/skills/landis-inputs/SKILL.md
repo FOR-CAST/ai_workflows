@@ -8,6 +8,8 @@ paths:
 
 # LANDIS-II inputs: validate before you run
 
+A run whose output contradicts the user guide, or a crash inside an extension: `landis-ii-dev:defect-analysis` before any workaround in R.
+
 ## Why preflight, not debugging
 
 > LANDIS-II fails on bad inputs in the worst possible way: the run dies a few

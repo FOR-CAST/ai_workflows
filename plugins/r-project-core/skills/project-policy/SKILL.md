@@ -89,7 +89,7 @@ file means "no opinion": only the universally-safe guards stay active.
    release for another repository. Ask the user for both lists; never guess them.
 
 Each entry in these three lists is an extended regular expression, matched as a whole
-word and without regard to case. An entry may contain spaces (`"Williams Lake"`).
+word and without regard to case. An entry may contain spaces (`"Example Valley"`).
 
 ## Verifying it works
 

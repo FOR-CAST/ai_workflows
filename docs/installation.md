@@ -5,7 +5,13 @@
 The hooks are bash scripts. They need `bash`, `git` and `jq` on the `PATH`; without
 `jq` every r-project-core guard allows everything, and the session report says so.
 They are tested on Ubuntu 24.04 and 26.04 and on macOS. On Windows, run Claude Code
-inside WSL2; native Windows is not supported.
+inside WSL2; native Windows is not supported. The `landis-ii-dev` scripts are
+written to run under the bash of Git for Windows (Git Bash) but have not been tested
+there. The portability scan needs only bash and git. The guards need `jq` on the
+`PATH`, for example after `winget install jqlang.jq`; without it they allow
+everything, and the session report prints a warning.
+Checks that list processes or read the host name (`pgrep`, `ps -o`, `/proc`,
+`hostname -s`) do nothing there.
 
 ## Add the marketplace
 
@@ -52,7 +58,7 @@ instead of six.
 | `r-bundle-research` | `r-project-core`, `r-geospatial`, `r-reporting`, `r-code-review`, `r-package-dev` (and r-lib through it) |
 | `r-bundle-targets` | `r-bundle-research` plus `r-targets` |
 | `r-bundle-spades` | `r-bundle-research` plus `r-spades` |
-| `r-bundle-landis` | `r-bundle-research` plus `r-landis-ii` |
+| `r-bundle-landis` | `r-bundle-research` plus `r-landis-ii` and `landis-ii-dev` |
 
 `r-bundle-research` carries no framework. Add the bundle for each framework the
 project actually uses: a SpaDES project run from a `{targets}` pipeline enables
@@ -72,7 +78,7 @@ uses -- every enabled plugin costs context on every turn (`claude plugin details
 | `{targets}` pipeline | `r-project-core`, `r-targets`, `r-code-review` |
 | Spatial / GIS analysis | `r-project-core`, `r-geospatial` |
 | SpaDES simulation project | `r-project-core`, `r-spades`, `r-geospatial` |
-| LANDIS-II driven project | `r-project-core`, `r-landis-ii`, `r-geospatial` |
+| LANDIS-II driven project | `r-project-core`, `r-landis-ii`, `landis-ii-dev`, `r-geospatial` |
 | LANDIS-II extension or library (C#) | `landis-ii-dev` |
 | Anything run as a `{targets}` pipeline | add `r-targets` |
 | Anything producing reports | add `r-reporting` |
@@ -107,9 +113,80 @@ by enabling it here -- Claude Code reports it as not installed and shows the
 they trust the folder in a session; the `claude plugin` CLI on its own does not
 read project settings, so run the install from inside a session in the project.
 
+### A LANDIS-II clone
+
+For someone who develops a LANDIS-II extension or library and uses no R. Enable
+`landis-ii-dev` in this clone only, and turn the R plugins off in case they are
+installed for your user.
+
+1. Add the marketplace, once, from inside Claude Code:
+
+   ```sh
+   /plugin marketplace add FOR-CAST/ai_workflows
+   ```
+
+2. Install the plugin, from inside Claude Code:
+
+   ```sh
+   /plugin install landis-ii-dev@ai-workflows
+   ```
+
+3. Create `.claude/settings.local.json` in the clone. Claude Code reads this file
+   only on your machine and nothing here is committed:
+
+   ```json
+   {
+     "enabledPlugins": {
+       "landis-ii-dev@ai-workflows": true,
+       "r-bundle-landis@ai-workflows": false,
+       "r-bundle-research@ai-workflows": false,
+       "r-bundle-spades@ai-workflows": false,
+       "r-bundle-targets@ai-workflows": false,
+       "r-code-review@ai-workflows": false,
+       "r-geospatial@ai-workflows": false,
+       "r-landis-ii@ai-workflows": false,
+       "r-package-dev@ai-workflows": false,
+       "r-project-core@ai-workflows": false,
+       "r-reporting@ai-workflows": false,
+       "r-spades@ai-workflows": false,
+       "r-targets@ai-workflows": false
+     }
+   }
+   ```
+
+4. Keep the settings file and the policy file out of the fork's commits. Add both to
+   `.git/info/exclude`, which git reads but never commits. The path is the same under
+   Git for Windows.
+
+   In Git Bash, WSL or a Unix shell:
+
+   ```sh
+   printf '%s\n' '.claude/settings.local.json' '.claude/landis-ii-policy.json' >> "$(git rev-parse --git-path info/exclude)"
+   ```
+
+   In PowerShell:
+
+   ```powershell
+   Add-Content (git rev-parse --git-path info/exclude) '.claude/settings.local.json','.claude/landis-ii-policy.json'
+   ```
+
+   `git rev-parse --git-path info/exclude` gives the right file when `.git` is a
+   file (a worktree or submodule). Check that the lines are not already there.
+
+5. Start Claude Code in the clone and run `/landis-ii-dev:project-policy`. It asks
+   for the values it writes to `.claude/landis-ii-policy.json`. The hooks need
+   `bash`, `git` and `jq`; see Requirements above for Windows.
+
+In a repo that tracks a `*.csproj` mentioning `Landis.`, the `SessionStart` hook then
+prints the development rules and the repo's portability findings. Elsewhere it prints
+nothing. A project that also runs LANDIS-II from R enables `r-bundle-landis`
+instead, which includes `landis-ii-dev`.
+
 ## The project policy file
 
-Create `.claude/r-project-policy.json` in each repo:
+Create `.claude/r-project-policy.json` in each R repo (a LANDIS-II clone uses
+`.claude/landis-ii-policy.json`, above; the keys are the same, and when a directory
+holds both files the r-project one is read):
 
 ```sh
 # in Claude Code
@@ -123,12 +200,12 @@ Create `.claude/r-project-policy.json` in each repo:
 | `noAirFormat: true` | denies `air format` in this repo |
 | `publishRequiresApproval: true` | forces a permission prompt (even in auto mode) for `git push`; `gh` writes (`pr`/`issue` create, merge, comment, review, edit, ready, close; release, repo, gist, label, secret and variable changes; `workflow run`); `gh api` with a write method **or with `-f`/`-F`/`--input` and no method**, which gh sends as a POST; `gh extension install`; and MCP tools whose names say they write or run code |
 | `controllerHosts` | denies heavy compute on those hosts unless dispatched over `ssh` |
-| `hostPatterns` | asks before a machine name (a whole word) reaches a commit message, a PR or issue body, release notes, the staged diff, or a tracked file (`FORCAST_HOST_PATTERNS` overrides it for one session) |
+| `hostPatterns` | asks before a machine name (a whole word) reaches a commit message, a PR or issue body, release notes, the staged diff, or a tracked file (`AI_WORKFLOWS_HOST_PATTERNS` overrides it for one session) |
 | `forbiddenTerms` | asks before another client's or a reference project's name reaches anything this project publishes, as `hostPatterns` does for machines |
 | `privateTerms` | asks before this project's own names (project, study area, internal paths) reach another repo: an edit or commit in a package or fork, or a gh issue, PR or release elsewhere |
-| `longRunPatterns` | what the live-run interlock and session report watch for (`FORCAST_LONGRUN_PATTERNS` overrides it for one session) |
-| `heavyCommands` | overrides what counts as heavy for `controllerHosts` |
-| `asciiExtensions` | which file types the ASCII guard covers (`FORCAST_ASCII_EXT` overrides it for one session) |
+| `longRunPatterns` | what the live-run interlock and session report watch for (`AI_WORKFLOWS_LONGRUN_PATTERNS` overrides it for one session) |
+| `heavyCommands` | overrides what counts as heavy for `controllerHosts`; each pattern matches anywhere in the command, as written |
+| `asciiExtensions` | which file types the ASCII guard covers (`AI_WORKFLOWS_ASCII_EXT` overrides it for one session) |
 
 **If the repo keeps infrastructure identity out of version control**, gitignore
 this file and commit a `.example` beside it -- `controllerHosts` and `hostPatterns`

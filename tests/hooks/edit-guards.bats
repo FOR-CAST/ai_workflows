@@ -71,6 +71,13 @@ setup() {
   [ -z "$output" ]
 }
 
+@test "AI_WORKFLOWS_ASCII_EXT sets which files are covered for a session" {
+  AI_WORKFLOWS_ASCII_EXT='md' hook "$CORE/guard-ascii.sh" "$(write_payload notes.md "a $(printf '\xe2\x80\x94') b")"
+  [ "$(decision)" = deny ]
+  AI_WORKFLOWS_ASCII_EXT='md' hook "$CORE/guard-ascii.sh" "$(write_payload R/fit.R "a $(printf '\xe2\x80\x94') b")"
+  [ "$(decision)" = none ]
+}
+
 @test "asciiExtensions in the project policy sets which files are covered" {
   with_policy '{"asciiExtensions": ["md"]}'
   hook "$CORE/guard-ascii.sh" "$(write_payload notes.md "a $(printf '\xe2\x80\x94') b")"

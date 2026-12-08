@@ -17,7 +17,7 @@ teardown() {
   run "$G" </dev/null
   [ "$status" -eq 0 ]
   echo "$output" | grep -q "^Host: $(hostname -s)"
-  echo "$output" | grep -q 'No .claude/r-project-policy.json found'
+  echo "$output" | grep -q 'No policy file (.claude/r-project-policy.json or .claude/landis-ii-policy.json) found'
 }
 
 @test "labels a listed control node" {
@@ -90,17 +90,30 @@ path_without() {
   [ "$status" -eq 0 ]
   echo "$output" | grep -q 'root-cause-fixes'
   echo "$output" | grep -q 'file:line'
+  echo "$output" | grep -q 'issues and PRs'
+  echo "$output" | grep -q 'already open or merged'
+  echo "$output" | grep -qF 'if your branch lacks a merged fix, offer to move the branch onto it.'
 }
 
 @test "states the review rule and names the skill that carries it" {
   run "$G" </dev/null
   [ "$status" -eq 0 ]
-  echo "$output" | grep -q 'skill: change-review'
+  echo "$output" | grep -qF 'skill: r-code-review:change-review'
   echo "$output" | grep -q '/code-review high'
 }
 
 @test "does not abort when USER is unset" {
   run env -u USER "$G" </dev/null
   [ "$status" -eq 0 ]
-  echo "$output" | grep -q '^Git:\|No .claude/r-project-policy.json found'
+  echo "$output" | grep -q '^Git:\|No policy file (.claude/r-project-policy.json or .claude/landis-ii-policy.json) found'
+}
+
+@test "names an old-prefix override that is still set, and its new name" {
+  # the old prefix is built in two pieces, as check-consistency.sh asks
+  old="FOR""CAST_HOST_PATTERNS"
+  run env "$old=nodeone" "$G" </dev/null
+  [ "$status" -eq 0 ]
+  echo "$output" | grep -qF "WARNING: $old is set but no longer read; set AI_WORKFLOWS_HOST_PATTERNS instead."
+  run "$G" </dev/null
+  [[ "$output" != *"no longer read"* ]]
 }

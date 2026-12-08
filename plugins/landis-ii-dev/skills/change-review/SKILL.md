@@ -51,12 +51,13 @@ extension work.
    - Do not commit, push or open the pull request while such a question is open.
 6. **Report** which reviews ran, what each found, what you changed, and what was not
    checked. The pull request body lists them under how the change was verified,
-   with the build and test runs, and names any guide change the code needs.
+   with the build and test runs, and names any guide change the code needs. Name
+   the test case that shows the change (`tests-and-ci-first`).
 
 | Thought | Reality |
 | --- | --- |
 | "Each commit was already reviewed" | The pull request merges the branch, onto an upstream that may have moved. |
 | "It merges cleanly" | Two intents can merge without a conflict and still disagree. |
-| "The guide is out of date anyway" | Then the pull request updates the guide, or says why not. |
+| "The guide is out of date anyway" | Then the pull request gives the guide file, section and proposed wording under "Guide and code differ" (`landis-ii-dev:upstream-pr`); the maintainer edits the .docx or .pdf. |
 | "It's one extra random draw" | Every extension that draws after it now gets different numbers for the same seed. |
 | "The maintainers will review it" | They see the diff, not what you checked. A conflict found before the pull request costs them nothing. |

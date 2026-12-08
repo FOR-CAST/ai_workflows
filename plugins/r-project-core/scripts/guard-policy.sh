@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # PreToolUse(Bash): policy-driven guards. Every rule here is OFF unless the repo
-# opts in via .claude/r-project-policy.json, because the corpus contains genuine,
+# opts in via its policy file, because the corpus contains genuine,
 # deliberate disagreements between projects on each of these points.
 #
 # Recognised keys (all optional):
@@ -17,7 +17,9 @@
 set -uo pipefail
 . "$(dirname "$0")/_policy.sh"
 
-cmd="$(cat | jq -r '.tool_input.command // empty' 2>/dev/null)"
+payload="$(cat)"
+hook_once "$payload" "$(basename "$0")" || exit 0
+cmd="$(jq -r '.tool_input.command // empty' <<<"$payload" 2>/dev/null)"
 [ -z "$cmd" ] && exit 0
 n=" $(printf '%s' "$cmd" | tr '\n' ';' | tr -s '[:space:]' ' ') "
 
@@ -54,7 +56,7 @@ fi
 ## ------------------------------------------------------------- air format --
 if [ "$(policy_get '.noAirFormat')" = "true" ] && grep -Eq ' air +format' <<<"$n"; then
   deny "BLOCKED: this repo opts out of air formatting (noAirFormat in
-.claude/r-project-policy.json).
+$(policy_name)).
 
 Its HEAD is not air-clean, so a reformat buries the real change in hundreds of
 unrelated lines. Match the surrounding style by hand in the lines you touch."
@@ -96,8 +98,30 @@ if [ "${#controllers[@]}" -gt 0 ]; then
     grep -Eq '^ *ssh ' <<<"$n" && break
     ## a memory-capped scope is the sanctioned way to run something here
     grep -Eq 'systemd-run +--user +--scope[^;|&]*MemoryMax=' <<<"$n" && break
+    ## The policy's heavyCommands replace the defaults and match anywhere in the
+    ## command, as written. Defaults: pipelines, renders, package tests and checks,
+    ## source builds, .NET builds, LANDIS-II runs (dotnet, the console, landis-ii-N,
+    ## apptainer/singularity), and data reads. R calls match anywhere, because they
+    ## sit inside Rscript -e strings. Commands match only in command position, so a
+    ## commit message, a PR body, a grep pattern or a path that names one is not
+    ## heavy. Command position, built from the parts below: the start, or after
+    ## ; & | or (; then an optional shell keyword (do, then, else); then any number
+    ## of the prefixes time, nice [-n N], nohup, env, and VAR=val assignments.
+    ## A command inside bash -c "..." is not looked for.
     heavy="$(policy_list '.heavyCommands' | paste -sd'|' -)"
-    [ -z "$heavy" ] && heavy='tar_make\(|quarto +render|quarto_render|rmarkdown::render|devtools::(check|test|install|build)|testthat::test_|R +CMD +(check|build|INSTALL)|rcmdcheck::|renv::(install|restore|rebuild)|pak::|DEoptim|simInitAndSpades|spades\(|docker +run|sf::st_read|st_read\(|fread\(|rasterize\(|download\.file'
+    if [ -z "$heavy" ]; then
+      start='(^|[;&|(]) *'
+      keyword='((do|then|else) +)?'
+      assign='[A-Za-z_][A-Za-z0-9_]*=[^ ;&|()]*'
+      prefix="((time|nice( +-n +-?[0-9]+)?|nohup|env|$assign) +)*"
+      at="$start$keyword$prefix"
+      ## an optional directory before the command word (/usr/bin/dotnet); the console
+      ## and landis-ii-N patterns already take any prefix
+      path='([^ ;&|()]*/)?'
+      r_calls='tar_make\(|quarto_render|rmarkdown::render|devtools::(check|test|install|build)|testthat::test_|rcmdcheck::|renv::(install|restore|rebuild)|pak::|DEoptim|simInitAndSpades|spades\(|sf::st_read|st_read\(|fread\(|rasterize\(|download\.file'
+      commands="${path}quarto +render|${path}R +CMD +(check|build|INSTALL)|${path}docker +run|${path}dotnet +(build|test|publish)|${path}dotnet +[^;&|]*Landis\.Console|[^ ;&|()]*Landis\.Console|[^ ;&|()]*landis-ii-[0-9]+(\.cmd)?[\"']?([ ;&|)]|$)|${path}(apptainer|singularity) +(run|exec)"
+      heavy="$r_calls|$at($commands)"
+    fi
     if grep -Eq "$heavy" <<<"$n"; then
       deny "BLOCKED: '$host' is a control node, and this command is heavy compute.
 
@@ -105,8 +129,8 @@ Running builds, renders, simulations or checks here has repeatedly exhausted the
 control node's memory and killed the user's interactive session along with the
 scheduler.
 
-Heavy includes package tests and checks, source builds, renders, and large data
-reads -- not only pipeline runs.
+Heavy includes package tests and checks, source builds, .NET builds, LANDIS-II
+runs, renders, and large data reads -- not only pipeline runs.
 
 Dispatch it to a compute node instead:
   ssh <compute-node> 'bash -s' < script.sh
@@ -128,7 +152,7 @@ rbin="$(policy_get '.rBinary')"
 if [ -n "$rbin" ] && grep -Eq '(^| )(Rscript|R) +(-e|--vanilla|--no-init-file|CMD)' <<<"$n"; then
   grep -q "$rbin" <<<"$n" || \
     advise "NOTE: this project pins its R binary to '$rbin' (rBinary in
-.claude/r-project-policy.json). A bare 'Rscript'/'R' call resolves to the version
+$(policy_name)). A bare 'Rscript'/'R' call resolves to the version
 manager's default, which is often an older R with a different library, and the
 resulting errors look like package problems rather than a version mismatch.
 Prefer: $rbin -e '...'"

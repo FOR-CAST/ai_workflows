@@ -74,6 +74,19 @@ for hj in plugins/*/hooks/hooks.json; do
     done
 done
 
+## ------------------------------------------------------- synced copies --
+sync_err="$(mktemp)"
+sync_rc=0
+sync_out="$(.github/scripts/sync-shared-hooks.sh --check 2>"$sync_err")" || sync_rc=$?
+if [ "$sync_rc" -ge 2 ] || { [ "$sync_rc" -eq 1 ] && [ -z "$sync_out" ]; }; then
+  err .github/scripts/sync-shared-hooks.sh "could not check the synced copies (exit $sync_rc): $(tr '\n' ' ' <"$sync_err")"
+else
+  while IFS= read -r f; do
+    [ -n "$f" ] && err "$f" "differs from its source (run .github/scripts/sync-shared-hooks.sh)"
+  done <<<"$sync_out"
+fi
+rm -f "$sync_err"
+
 ## ------------------------------------------------------ skills and agents --
 for f in plugins/*/skills/*/SKILL.md; do
   dir="$(basename "$(dirname "$f")")"
@@ -93,6 +106,21 @@ while IFS= read -r f; do
     *) LC_ALL=C grep -q '[^[:print:][:space:]]' "$f" && err "$f" "contains non-ASCII characters" ;;
   esac
   grep -q $'\r' "$f" && err "$f" "has CRLF line endings"
+done <<<"$files"
+
+## no organisation-prefixed override variables (the prefix is built in two
+## pieces, so this file does not contain the string it forbids). The one place
+## allowed is _policy.sh (r-project-core's and its synced copy), whose session
+## report warns about the old names when they are still set.
+old_prefix='FOR''CAST_'
+while IFS= read -r f; do
+  [ -f "$f" ] || continue
+  case "$f" in
+    plugins/r-project-core/scripts/_policy.sh | plugins/landis-ii-dev/scripts/_policy.sh) continue ;;
+  esac
+  grep -n "$old_prefix" "$f" | while IFS=: read -r ln _; do
+    err "$f:$ln" "uses the old $old_prefix override prefix; use AI_WORKFLOWS_"
+  done
 done <<<"$files"
 
 ## relative links in the top-level docs resolve

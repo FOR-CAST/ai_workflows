@@ -3,16 +3,16 @@
 # of anything published.
 #
 # Three lists, each OFF unless the project opts in, because only the project knows
-# its own names. Each holds ERE fragments, in .claude/r-project-policy.json:
+# its own names. Each holds ERE fragments, in the project policy file:
 #   hostPatterns    machine and network names. Once one lands in a commit message,
 #                   a PR body, an issue comment or a committed file, it is public
 #                   and permanent, and it says nothing useful anyway -- where a
 #                   command ran does not make a result reproducible; the R version,
 #                   the lockfile and the toolchain do. Names belong in gitignored
 #                   config (a _hosts.R and its shipped .example).
-#                   FORCAST_HOST_PATTERNS (space-separated) overrides this list for
+#                   AI_WORKFLOWS_HOST_PATTERNS (space-separated) overrides this list for
 #                   one session.
-#   An entry in the policy file may contain spaces ("Williams Lake"): the lists are
+#   An entry in the policy file may contain spaces ("Example Valley"): the lists are
 #   kept one entry per line, so an entry is never split into words.
 #   forbiddenTerms  names this project must never publish, anywhere: another
 #                   client, a reference project.
@@ -31,10 +31,11 @@ set -f # the lists hold regex fragments: never expand them as file globs
 
 payload="$(cat)"
 [ -z "$payload" ] && exit 0
+hook_once "$payload" "$(basename "$0")" || exit 0
 
 nl='
 '
-hosts="$(printf '%s' "${FORCAST_HOST_PATTERNS:-}" | tr -s '[:space:]' '\n')"
+hosts="$(printf '%s' "${AI_WORKFLOWS_HOST_PATTERNS:-}" | tr -s '[:space:]' '\n')"
 [ -z "$hosts" ] && hosts="$(policy_list '.hostPatterns')"
 forbidden="$(policy_list '.forbiddenTerms')"
 private="$(policy_list '.privateTerms')"
@@ -110,9 +111,9 @@ explain() {
   return 0
 }
 
-why="Names come from .claude/r-project-policy.json (hostPatterns, forbiddenTerms, privateTerms)."
-[ -n "${FORCAST_HOST_PATTERNS:-}" ] &&
-  why="Machine names come from FORCAST_HOST_PATTERNS; other names from .claude/r-project-policy.json (forbiddenTerms, privateTerms)."
+why="Names come from $(policy_name) (hostPatterns, forbiddenTerms, privateTerms)."
+[ -n "${AI_WORKFLOWS_HOST_PATTERNS:-}" ] &&
+  why="Machine names come from AI_WORKFLOWS_HOST_PATTERNS; other names from $(policy_name) (forbiddenTerms, privateTerms)."
 approve="Approve only if the word is genuinely something else here -- a species, a place, a person. ${why}"
 
 tool="$(printf '%s' "$payload" | jq -r '.tool_name // empty' 2>/dev/null)"

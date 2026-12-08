@@ -333,3 +333,28 @@ scan_repository <- function(root = "plugins") {
   }
   sub("^https?://", "", repos)
 }
+
+#' Find the hooks a plugin carries as byte-identical copies of another plugin's
+#'
+#' Some guard scripts are copied from one plugin into another so each runs on its
+#' own. Where the two copies are byte for byte the same, the sheet shows them once.
+#' Compared by content hash, not by a list of names, so a copy that drifts is
+#' labelled in its own right and the sheet shows the difference.
+#'
+#' @param inv Inventory from [scan_plugins()].
+#' @param root Directory holding the plugins.
+#' @param plugin The plugin carrying the copies.
+#' @param source The plugin the copies come from.
+#' @return The inventory `id`s of `plugin`'s hooks whose script is identical to
+#'   the same-named script in `source`.
+scan_shared_hooks <- function(inv, root, plugin, source) {
+  hooks <- inv[inv$kind == "hook" & inv$plugin == plugin, ]
+  ids <- unique(hooks$id)
+  same <- vapply(ids, function(id) {
+    script <- hooks$script[hooks$id == id][1L]
+    a <- file.path(root, plugin, "scripts", script)
+    b <- file.path(root, source, "scripts", script)
+    file.exists(b) && identical(unname(tools::md5sum(a)), unname(tools::md5sum(b)))
+  }, logical(1L))
+  ids[same]
+}

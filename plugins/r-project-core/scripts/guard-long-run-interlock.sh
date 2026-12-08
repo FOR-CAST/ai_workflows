@@ -27,8 +27,8 @@ runs_r="(^|[[:space:];&|(\"$q])(Rscript[-0-9.]*([[:space:]]|\$)|R[[:space:]]+(-|
 runs_r="$runs_r|((^|[;&|])[[:space:]]*|/)(sync-nodes|rebuild_renv|install_landr_profile)\\.R"
 [[ $cmd =~ $runs_r ]] || exit 0
 
-## FORCAST_LONGRUN_PATTERNS (this session), else longRunPatterns (project policy), else defaults
-patterns="${FORCAST_LONGRUN_PATTERNS:-}"
+## AI_WORKFLOWS_LONGRUN_PATTERNS (this session), else longRunPatterns (project policy), else defaults
+patterns="${AI_WORKFLOWS_LONGRUN_PATTERNS:-}"
 [ -z "$patterns" ] && patterns="$(policy_list '.longRunPatterns' | paste -sd'|' -)"
 [ -z "$patterns" ] && patterns='tar_make|DEoptim|landis|Omniscape|julia -t'
 
@@ -113,7 +113,7 @@ active workers. Inspecting a run is fine; mutating its library is not.
 Do one of:
   * wait for the run to finish (check with: ps -o pid,etime,args -p \"\$(pgrep -d, -f '$patterns')\");
   * if those processes are stale, confirm with the user and have them clear them;
-  * set FORCAST_LONGRUN_PATTERNS to narrow the check for this session.
+  * set AI_WORKFLOWS_LONGRUN_PATTERNS to narrow the check for this session.
 
 Read-only inspection (tar_progress, tar_meta, tail -f on the log) is unaffected."
 

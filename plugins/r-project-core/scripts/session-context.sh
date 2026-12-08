@@ -10,51 +10,22 @@
 set -uo pipefail
 . "$(dirname "$0")/_policy.sh"
 
+payload="$(cat)"
 root="$(repo_root)"
-host="$(hostname -s 2>/dev/null || echo unknown)"
-
-echo "## Machine and project state (read before running anything)"
-echo
-echo "Host: ${host}"
-
-# --- jq ---------------------------------------------------------------------
-# The guards read their input and write their decisions with jq. Without it they
-# find nothing to check and allow every call, with no sign that they are off.
-if ! command -v jq >/dev/null 2>&1; then
-  echo
-  echo "**WARNING: jq not found** -- the r-project-core guards (and r-package-dev's) read"
-  echo "their input with jq, so without it they allow everything. Install jq and restart."
-fi
-
-# --- role -------------------------------------------------------------------
-role="unspecified"
-while read -r c; do [ "$c" = "$host" ] && role="CONTROL NODE"; done < <(policy_list '.controllerHosts')
-if [ "$role" = "CONTROL NODE" ]; then
-  echo "Role: **CONTROL NODE** -- do NOT run builds, renders, simulations or checks here."
-  echo "      Dispatch heavy work to a compute node (ssh) or via the project's launcher."
-else
-  pf="$(policy_file 2>/dev/null || true)"
-  [ -n "$pf" ] && echo "Role: compute/dev node (not listed in controllerHosts)."
-fi
-
-# --- project policy ---------------------------------------------------------
-pf="$(policy_file 2>/dev/null || true)"
-if [ -n "$pf" ]; then
-  echo
-  echo "Project policy (${pf#"$root"/}):"
-  jq -r 'to_entries[] | "  - \(.key): \(.value|tostring)"' "$pf" 2>/dev/null
-else
-  echo
-  echo "No .claude/r-project-policy.json found -- policy-driven guards are inactive."
-  echo "Run /r-project-core:project-policy to create one."
+source_name="$(jq -r '.source // empty' <<<"$payload" 2>/dev/null)"
+if hook_once "$payload" "session-shared-${source_name:-none}"; then
+  session_shared_lines
 fi
 
 # --- how defects get fixed --------------------------------------------------
 # A workaround at the call site leaves the defect for the next caller. The rule is
 # stated here, every session, because it is broken mid-task, before any skill loads.
 echo
-echo "Fixing a defect: name the root cause as file:line before proposing a fix, and fix it"
-echo "where it lives -- in the package, with a regression test, not in the calling script."
+echo "Fixing a defect: name the root cause as file:line before proposing a fix, and search the"
+echo "owning repo's issues and PRs first. Where a fix is already open or merged, test or review it"
+echo "rather than writing a second; if your branch lacks a merged fix, offer to move the branch onto it."
+echo "Otherwise fix it where it lives -- in the package, with a regression test, not in the calling"
+echo "script."
 echo "A second workaround for one symptom means stop and find the cause (skill: root-cause-fixes)."
 
 # --- how finished work gets reviewed ----------------------------------------
@@ -63,7 +34,7 @@ echo "A second workaround for one symptom means stop and find the cause (skill: 
 # committing, when no skill is loaded.
 echo
 echo "Finished a feature, fix or refactor: before reporting it done or committing, run"
-echo "/code-review high and an intent review on it (skill: change-review)."
+echo "/code-review high and an intent review on it (skill: r-code-review:change-review)."
 
 # --- long-running work that is NOT ours -------------------------------------
 pats="$(policy_list '.longRunPatterns' | paste -sd'|' -)"

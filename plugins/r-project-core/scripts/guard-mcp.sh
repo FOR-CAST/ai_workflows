@@ -12,7 +12,9 @@
 set -uo pipefail
 . "$(dirname "$0")/_policy.sh"
 
-tool="$(cat | jq -r '.tool_name // empty' 2>/dev/null)"
+payload="$(cat)"
+hook_once "$payload" "$(basename "$0")" || exit 0
+tool="$(jq -r '.tool_name // empty' <<<"$payload" 2>/dev/null)"
 case "$tool" in mcp__*) ;; *) exit 0 ;; esac
 [ "$(policy_get '.publishRequiresApproval')" = "true" ] || exit 0
 
