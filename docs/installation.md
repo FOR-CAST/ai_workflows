@@ -193,6 +193,11 @@ holds both files the r-project one is read):
 /r-project-core:project-policy
 ```
 
+The hooks read the first policy file they find in the repo root and its parent
+folders, up to your home folder. A repo outside your home folder (a worktree in
+`/var/tmp`, say) uses only its own `.claude/` folder, and a file owned by another
+user is ignored.
+
 | Key | Effect |
 | --- | --- |
 | `rBinary` | non-blocking note when a bare `Rscript`/`R` is called |

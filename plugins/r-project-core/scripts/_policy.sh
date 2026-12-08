@@ -7,7 +7,9 @@
 # different versions; some projects use renv exclusively and others do not).
 # Hardcoding either side would be wrong somewhere.
 #
-# Policy file, searched upward from $CLAUDE_PROJECT_DIR then cwd:
+# Policy file, searched upward from the repo root of $CLAUDE_PROJECT_DIR (or cwd),
+# no higher than $HOME; outside $HOME, only the repo root. Files you do not own
+# are skipped:
 #   .claude/r-project-policy.json, or .claude/landis-ii-policy.json
 # (the r-project name wins when a directory holds both).
 # Every key is optional; an absent file means "no opinion", and only the
@@ -54,13 +56,20 @@ path_in() {
 }
 
 policy_file() {
-  local d
+  local d h stop n
   d="$(repo_root)"
-  while [ "$d" != "/" ] && [ -n "$d" ]; do
-    local n
+  ## Climb no higher than $HOME, and outside $HOME read only the repo root:
+  ## anyone can write above it (/tmp, /var/tmp). Skip a file you do not own.
+  h="$(cd "${HOME:-/nonexistent}" 2>/dev/null && pwd -P)" || h=""
+  stop="$d"
+  if [ -n "$h" ] && [ "$h" != "/" ]; then
+    case "$d" in "$h" | "$h"/*) stop="$h" ;; esac
+  fi
+  while [ -n "$d" ]; do
     for n in r-project-policy.json landis-ii-policy.json; do
-      [ -f "$d/.claude/$n" ] && { printf '%s' "$d/.claude/$n"; return 0; }
+      [ -f "$d/.claude/$n" ] && [ -O "$d/.claude/$n" ] && { printf '%s' "$d/.claude/$n"; return 0; }
     done
+    if [ "$d" = "$stop" ] || [ "$d" = "/" ]; then break; fi
     d="$(dirname "$d")"
   done
   return 1
