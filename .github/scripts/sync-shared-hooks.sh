@@ -16,7 +16,7 @@
 set -euo pipefail
 
 ## A file list is a function that prints one name per line (no namerefs: bash 3.2).
-# shellcheck disable=SC2317  # called by name from PAIRS
+# shellcheck disable=SC2317,SC2329  # called by name from PAIRS
 guards() {
   printf '%s\n' \
     _policy.sh \
@@ -92,6 +92,10 @@ for pair in "${PAIRS[@]}"; do
   done
 done
 
+## The block is written to a file before cmp reads it: cmp stops at the first
+## difference, and a writer still in a pipe may then report a broken pipe (uutils).
+blk="$(mktemp)"
+trap 'rm -f "$blk"' EXIT
 for block in "${BLOCKS[@]}"; do
   read -r src dst <<<"$block"
   s="$root/$src"
@@ -106,7 +110,8 @@ for block in "${BLOCKS[@]}"; do
     exit 2
   fi
   ## the lines strictly between the markers, compared with the source byte for byte
-  if head -n "$((b - 1))" "$d" | tail -n "+$((a + 1))" | cmp -s "$s" -; then
+  head -n "$((b - 1))" "$d" | tail -n "+$((a + 1))" >"$blk"
+  if cmp -s "$s" "$blk"; then
     continue
   fi
   differ=1

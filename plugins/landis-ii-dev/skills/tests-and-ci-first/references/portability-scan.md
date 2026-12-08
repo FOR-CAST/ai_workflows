@@ -426,7 +426,7 @@ if [ -n "$base" ]; then
   done <"$tmp/base"
 fi
 
-out=() new=0
+out=() new=0 ep='' em='' # ep, em: set by gh_escape
 while IFS="$TAB" read -r p l k m; do
   [ -n "$p" ] || continue
   level=warning tag=existing
