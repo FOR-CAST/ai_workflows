@@ -7,7 +7,8 @@
 # different versions; some projects use renv exclusively and others do not).
 # Hardcoding either side would be wrong somewhere.
 #
-# Policy file, searched upward from $CLAUDE_PROJECT_DIR then cwd:
+# Policy file, searched upward from the repo root of $CLAUDE_PROJECT_DIR (or cwd);
+# above the repo root, a file, link or .claude folder you do not own is skipped:
 #   .claude/r-project-policy.json, or .claude/landis-ii-policy.json
 # (the r-project name wins when a directory holds both).
 # Every key is optional; an absent file means "no opinion", and only the
@@ -53,17 +54,70 @@ path_in() {
   return 1
 }
 
-policy_file() {
-  local d
-  d="$(repo_root)"
-  while [ "$d" != "/" ] && [ -n "$d" ]; do
-    local n
+# owned_by_me <path>: <path> and the .claude folder holding it are yours, each both
+# as an entry (the link, if it is one; find does not follow it) and as what it names
+# (-O follows). Another user cannot make a file yours, so a policy file planted above
+# the repo (in /tmp or /var/tmp, say) fails this, and they cannot swap either entry
+# between this check and the read.
+owned_by_me() {
+  local c me
+  c="$(dirname "$1")" me="$(id -u)"
+  [ -O "$1" ] && [ -O "$c" ] &&
+    [ -n "$(find "$1" -maxdepth 0 -user "$me" 2>/dev/null)" ] &&
+    [ -n "$(find "$c" -maxdepth 0 -user "$me" 2>/dev/null)" ]
+}
+
+# policy_search <dir> [<top>]: the first policy file in <dir> or a directory above
+# it. From <dir> up to <top> (the repo root; default <dir>) any policy file is
+# read, as the repo's own; above <top>, only one you own (owned_by_me).
+policy_search() {
+  local d="$1" top="${2:-$1}" n inside=0
+  case "$d" in "$top" | "$top"/*) inside=1 ;; esac
+  while [ "$d" != "/" ] && [ "$d" != "." ] && [ -n "$d" ]; do
     for n in r-project-policy.json landis-ii-policy.json; do
-      [ -f "$d/.claude/$n" ] && { printf '%s' "$d/.claude/$n"; return 0; }
+      if [ -f "$d/.claude/$n" ] && { [ "$inside" -eq 1 ] || owned_by_me "$d/.claude/$n"; }; then
+        printf '%s' "$d/.claude/$n"
+        return 0
+      fi
     done
+    [ "$d" = "$top" ] && inside=0
     d="$(dirname "$d")"
   done
   return 1
+}
+
+policy_file() {
+  local top
+  top="$(repo_root)"
+  policy_search "$top" "$top"
+}
+
+# owner_of [-L] <path>: the user that owns <path> (with -L, the file it links to).
+# shellcheck disable=SC2012  # only the owner column is read; find -printf and stat flags are not portable
+owner_of() { ls -ld "$@" 2>/dev/null | awk '{print $3}'; }
+
+# policy_ignored: each policy file above the repo root passed over because it is
+# not yours, one per line as "<path> (owner <user>)", up to the file that is read.
+policy_ignored() {
+  local d p n o
+  d="$(repo_root)"
+  for n in r-project-policy.json landis-ii-policy.json; do
+    [ -f "$d/.claude/$n" ] && return 0
+  done
+  d="$(dirname "$d")"
+  while [ "$d" != "/" ] && [ "$d" != "." ] && [ -n "$d" ]; do
+    for n in r-project-policy.json landis-ii-policy.json; do
+      p="$d/.claude/$n"
+      [ -f "$p" ] || continue
+      owned_by_me "$p" && return 0
+      for o in "$(owner_of "$p")" "$(owner_of -L "$p")" \
+        "$(owner_of "$(dirname "$p")")" "$(owner_of -L "$(dirname "$p")")"; do
+        [ "$o" != "$(id -un)" ] && break
+      done
+      printf '%s (owner %s)\n' "$p" "${o:-unknown}"
+    done
+    d="$(dirname "$d")"
+  done
 }
 
 # policy_name: the policy file to name in a message: .claude/<name> when one
@@ -225,7 +279,7 @@ landis_repo() {
 # policy status. The project-policy skill it names depends on the repo, not on which
 # plugin's copy runs, so every copy prints the same line.
 session_shared_lines() {
-  local host root pf role c old skill
+  local host root pf role c old skill ign
   root="$(repo_root)"
   host="$(hostname -s 2>/dev/null || echo unknown)"
 
@@ -260,6 +314,12 @@ session_shared_lines() {
   fi
 
   pf="$(policy_file 2>/dev/null || true)"
+  ign="$(policy_ignored 2>/dev/null || true)"
+  if [ -n "$ign" ]; then
+    echo
+    echo "Ignored policy files above the repo (not yours, so another user may have written them):"
+    printf '%s\n' "$ign" | sed 's/^/  - /'
+  fi
   if [ -n "$pf" ]; then
     echo
     echo "Project policy (${pf#"$root"/}):"

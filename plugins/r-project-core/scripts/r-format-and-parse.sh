@@ -8,6 +8,7 @@
 #
 # Exit 2 => stderr is shown to Claude (PostToolUse cannot block, only inform).
 set -uo pipefail
+. "$(dirname "$0")/_policy.sh"
 
 payload="$(cat)"
 f="$(printf '%s' "$payload" | jq -r '.tool_input.file_path // empty' 2>/dev/null)"
@@ -42,21 +43,18 @@ fi
 # tracked file that was not air-clean at HEAD: formatting it would bury a small
 # edit in a whole-file diff, so Claude is told instead.
 
-# air_allowed: 1 when the nearest policy file above the file (.claude/r-project-policy.json,
-# else .claude/landis-ii-policy.json, at each level) sets noAirFormat.
+# air_allowed: fails when the nearest policy file above the edited file
+# (.claude/r-project-policy.json, else .claude/landis-ii-policy.json, at each
+# level; above the repo root, only one you own: policy_search in _policy.sh) sets
+# noAirFormat. The repo root is the session's when the file is inside it, so a
+# package under packages/ reads the project's file as the session start does.
 air_allowed() {
-  local d n
-  d="$(dirname "$f")"
-  while [ "$d" != "/" ]; do
-    for n in r-project-policy.json landis-ii-policy.json; do
-      if [ -f "$d/.claude/$n" ]; then
-        [ "$(jq -r '.noAirFormat // false' "$d/.claude/$n" 2>/dev/null)" != "true" ]
-        return
-      fi
-    done
-    d="$(dirname "$d")"
-  done
-  return 0
+  local d r p
+  d="$(cd "$(dirname "$f")" && pwd -P)" || return 0
+  r="$(repo_root)"
+  path_in "$d" "$r" || r="$(git_root "$d")"
+  p="$(policy_search "$d" "$r")" || return 0
+  [ "$(jq -r '.noAirFormat // false' "$p" 2>/dev/null)" != "true" ]
 }
 
 # was_clean: 0 when the file is untracked, outside git, new since HEAD, or
