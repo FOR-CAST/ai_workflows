@@ -43,12 +43,14 @@ fi
 # tracked file that was not air-clean at HEAD: formatting it would bury a small
 # edit in a whole-file diff, so Claude is told instead.
 
-# air_allowed: fails when the nearest policy file you own above the file
+# air_allowed: fails when the nearest policy file above the edited file
 # (.claude/r-project-policy.json, else .claude/landis-ii-policy.json, at each
-# level; see policy_search in _policy.sh) sets noAirFormat.
+# level; above the repo root, only one you own: policy_search in _policy.sh) sets
+# noAirFormat.
 air_allowed() {
-  local p
-  p="$(policy_search "$(cd "$(dirname "$f")" && pwd -P)")" || return 0
+  local d p
+  d="$(cd "$(dirname "$f")" && pwd -P)" || return 0
+  p="$(policy_search "$d" "$(git_root "$d")")" || return 0
   [ "$(jq -r '.noAirFormat // false' "$p" 2>/dev/null)" != "true" ]
 }
 

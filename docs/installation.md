@@ -193,10 +193,10 @@ holds both files the r-project one is read):
 /r-project-core:project-policy
 ```
 
-The hooks read the first policy file you own in the repo root or a folder above
-it. A file another user owns, or a link to one, is skipped, and the session start
-lists it: in a shared folder such as `/tmp` or `/var/tmp`, anyone could have
-written it.
+The hooks read the first policy file in the repo root or a folder above it. Above
+the repo root they read only a file you own: a file another user owns, or a link
+to one, is skipped, and the session start lists it, since in a shared folder such
+as `/tmp` or `/var/tmp` anyone could have written it.
 
 | Key | Effect |
 | --- | --- |

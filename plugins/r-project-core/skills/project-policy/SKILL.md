@@ -40,8 +40,8 @@ file means "no opinion": only the universally-safe guards stay active.
 ```
 
 A package under `packages/` with no file of its own uses the nearest one above it.
-The hooks read only a file you own; one another user owns is skipped, and the
-session start lists it.
+Above the repo root the hooks read only a file you own; one another user owns is
+skipped, and the session start lists it.
 
 | Key | Effect when set |
 | --- | --- |

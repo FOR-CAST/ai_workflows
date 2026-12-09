@@ -178,12 +178,15 @@ format_hook() {
   [ "$(cat "$CLAUDE_PROJECT_DIR/new.R")" = 'x=1' ]
 }
 
-@test "air skips a policy file you do not own and reads the next one" {
+@test "air skips a policy file above the repo that is not yours, and reads the next one" {
   [ "$(id -u)" -ne 0 ] || skip "root owns every file"
   fake_air
-  air_project
-  ln -sf /etc/passwd "$CLAUDE_PROJECT_DIR/.claude/r-project-policy.json"
-  printf '%s\n' '{"noAirFormat": true}' > "$CLAUDE_PROJECT_DIR/.claude/landis-ii-policy.json"
+  export CLAUDE_PROJECT_DIR="$BATS_TEST_TMPDIR/up/proj"
+  mkdir -p "$BATS_TEST_TMPDIR/up/.claude" "$CLAUDE_PROJECT_DIR"
+  git -C "$CLAUDE_PROJECT_DIR" init -q
+  : > "$CLAUDE_PROJECT_DIR/air.toml"
+  ln -sf /etc/passwd "$BATS_TEST_TMPDIR/up/.claude/r-project-policy.json"
+  printf '%s\n' '{"noAirFormat": true}' > "$BATS_TEST_TMPDIR/up/.claude/landis-ii-policy.json"
   printf 'x=1\n' > "$CLAUDE_PROJECT_DIR/new.R"
   format_hook new.R
   [ "$status" -eq 0 ]

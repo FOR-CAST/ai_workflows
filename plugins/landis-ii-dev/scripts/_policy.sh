@@ -8,7 +8,7 @@
 # Hardcoding either side would be wrong somewhere.
 #
 # Policy file, searched upward from the repo root of $CLAUDE_PROJECT_DIR (or cwd);
-# a file you do not own, or a link to one, is skipped:
+# above the repo root, a file you do not own, or a link to one, is skipped:
 #   .claude/r-project-policy.json, or .claude/landis-ii-policy.json
 # (the r-project name wins when a directory holds both).
 # Every key is optional; an absent file means "no opinion", and only the
@@ -61,42 +61,49 @@ owned_by_me() {
   [ -O "$1" ] && [ -n "$(find "$1" -maxdepth 0 -user "$(id -u)" 2>/dev/null)" ]
 }
 
-# policy_search <dir>: the first policy file you own in <dir> or a directory above.
+# policy_search <dir> [<top>]: the first policy file in <dir> or a directory above
+# it. From <dir> up to <top> (the repo root; default <dir>) any policy file is
+# read, as the repo's own; above <top>, only one you own (owned_by_me).
 policy_search() {
-  local d="$1" n
+  local d="$1" top="${2:-$1}" n inside=0
+  case "$d" in "$top" | "$top"/*) inside=1 ;; esac
   while [ "$d" != "/" ] && [ "$d" != "." ] && [ -n "$d" ]; do
     for n in r-project-policy.json landis-ii-policy.json; do
-      if [ -f "$d/.claude/$n" ] && owned_by_me "$d/.claude/$n"; then
+      if [ -f "$d/.claude/$n" ] && { [ "$inside" -eq 1 ] || owned_by_me "$d/.claude/$n"; }; then
         printf '%s' "$d/.claude/$n"
         return 0
       fi
     done
+    [ "$d" = "$top" ] && inside=0
     d="$(dirname "$d")"
   done
   return 1
 }
 
 policy_file() {
-  policy_search "$(repo_root)"
+  local top
+  top="$(repo_root)"
+  policy_search "$top" "$top"
 }
 
 # owner_of [-L] <path>: the user that owns <path> (with -L, the file it links to).
 # shellcheck disable=SC2012  # only the owner column is read; find -printf and stat flags are not portable
 owner_of() { ls -ld "$@" 2>/dev/null | awk '{print $3}'; }
 
-# policy_ignored: each policy file passed over because it is not yours, one per
-# line as "<path> (owner <user>)", from the repo root up to the file that is read.
+# policy_ignored: each policy file above the repo root passed over because it is
+# not yours, one per line as "<path> (owner <user>)", up to the file that is read.
 policy_ignored() {
   local d p n o
   d="$(repo_root)"
+  for n in r-project-policy.json landis-ii-policy.json; do
+    [ -f "$d/.claude/$n" ] && return 0
+  done
+  d="$(dirname "$d")"
   while [ "$d" != "/" ] && [ "$d" != "." ] && [ -n "$d" ]; do
     for n in r-project-policy.json landis-ii-policy.json; do
       p="$d/.claude/$n"
-      { [ -e "$p" ] || [ -L "$p" ]; } || continue
-      if owned_by_me "$p"; then
-        [ -f "$p" ] && return 0
-        continue
-      fi
+      [ -f "$p" ] || continue
+      owned_by_me "$p" && return 0
       o="$(owner_of "$p")"
       [ "$o" = "$(id -un)" ] && o="$(owner_of -L "$p")"
       printf '%s (owner %s)\n' "$p" "${o:-unknown}"
@@ -264,7 +271,7 @@ landis_repo() {
 # policy status. The project-policy skill it names depends on the repo, not on which
 # plugin's copy runs, so every copy prints the same line.
 session_shared_lines() {
-  local host root pf role c old skill
+  local host root pf role c old skill ign
   root="$(repo_root)"
   host="$(hostname -s 2>/dev/null || echo unknown)"
 
@@ -302,7 +309,7 @@ session_shared_lines() {
   ign="$(policy_ignored 2>/dev/null || true)"
   if [ -n "$ign" ]; then
     echo
-    echo "Ignored policy files (not yours, so another user may have written them):"
+    echo "Ignored policy files above the repo (not yours, so another user may have written them):"
     printf '%s\n' "$ign" | sed 's/^/  - /'
   fi
   if [ -n "$pf" ]; then
