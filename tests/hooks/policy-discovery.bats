@@ -80,6 +80,17 @@ up_project() {
   [ "$(echo "$output" | jq -r '.hookSpecificOutput.permissionDecision')" = "ask" ]
 }
 
+@test "above the repo, a policy file in a .claude folder you do not own is skipped" {
+  [ "$(id -u)" -eq 0 ] || skip "needs root, to give the folder to another user"
+  up_project
+  printf '%s\n' '{"publishRequiresApproval": true}' > "$BATS_TEST_TMPDIR/up/.claude/r-project-policy.json"
+  chown 65534 "$BATS_TEST_TMPDIR/up/.claude"
+  run bash -c 'source "$1" && policy_file' _ "$CORE/_policy.sh"
+  [[ "$output" != */up/.claude/r-project-policy.json ]]
+  run "$CORE/session-context.sh" </dev/null
+  echo "$output" | grep -qE '/up/\.claude/r-project-policy\.json \(owner (nobody|65534)\)'
+}
+
 @test "session start lists a policy file it skipped above the repo, with its owner" {
   [ "$(id -u)" -ne 0 ] || skip "root owns every file"
   up_project

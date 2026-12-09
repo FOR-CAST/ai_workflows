@@ -194,9 +194,11 @@ holds both files the r-project one is read):
 ```
 
 The hooks read the first policy file in the repo root or a folder above it. Above
-the repo root they read only a file you own: a file another user owns, or a link
-to one, is skipped, and the session start lists it, since in a shared folder such
-as `/tmp` or `/var/tmp` anyone could have written it.
+the repo root, a file, link or `.claude` folder you do not own is skipped, and the
+session start lists it, since in a shared folder such as `/tmp` or `/var/tmp` anyone
+could have written it. In a clone another user owns, git finds no repo until you
+run `git config --global --add safe.directory <path>`; until then the hooks take the
+folder the session opened in as the repo root.
 
 | Key | Effect |
 | --- | --- |

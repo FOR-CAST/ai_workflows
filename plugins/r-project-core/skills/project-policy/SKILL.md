@@ -40,8 +40,10 @@ file means "no opinion": only the universally-safe guards stay active.
 ```
 
 A package under `packages/` with no file of its own uses the nearest one above it.
-Above the repo root the hooks read only a file you own; one another user owns is
-skipped, and the session start lists it.
+Above the repo root the hooks read only a file you own, in a `.claude` folder you
+own; any other is skipped, and the session start lists it. In a clone another user
+owns, git finds no repo until it is added to `safe.directory`, so the repo root is
+the folder the session opened in.
 
 | Key | Effect when set |
 | --- | --- |

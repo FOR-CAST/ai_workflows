@@ -8,7 +8,7 @@
 # Hardcoding either side would be wrong somewhere.
 #
 # Policy file, searched upward from the repo root of $CLAUDE_PROJECT_DIR (or cwd);
-# above the repo root, a file you do not own, or a link to one, is skipped:
+# above the repo root, a file, link or .claude folder you do not own is skipped:
 #   .claude/r-project-policy.json, or .claude/landis-ii-policy.json
 # (the r-project name wins when a directory holds both).
 # Every key is optional; an absent file means "no opinion", and only the
@@ -54,11 +54,13 @@ path_in() {
   return 1
 }
 
-# owned_by_me <path>: <path> itself (the link, if it is one) and the file it names
-# are both yours. Another user cannot make a file yours, so a policy file planted
-# above the repo (in /tmp or /var/tmp, say) fails this.
+# owned_by_me <path>: <path> itself (the link, if it is one), the file it names and
+# the folder holding it are all yours. Another user cannot make a file yours, so a
+# policy file planted above the repo (in /tmp or /var/tmp, say) fails this; owning
+# the folder keeps them from swapping the file after the check.
 owned_by_me() {
-  [ -O "$1" ] && [ -n "$(find "$1" -maxdepth 0 -user "$(id -u)" 2>/dev/null)" ]
+  [ -O "$1" ] && [ -O "$(dirname "$1")" ] &&
+    [ -n "$(find "$1" -maxdepth 0 -user "$(id -u)" 2>/dev/null)" ]
 }
 
 # policy_search <dir> [<top>]: the first policy file in <dir> or a directory above
@@ -106,6 +108,7 @@ policy_ignored() {
       owned_by_me "$p" && return 0
       o="$(owner_of "$p")"
       [ "$o" = "$(id -un)" ] && o="$(owner_of -L "$p")"
+      [ "$o" = "$(id -un)" ] && o="$(owner_of -L "$(dirname "$p")")"
       printf '%s (owner %s)\n' "$p" "${o:-unknown}"
     done
     d="$(dirname "$d")"

@@ -80,8 +80,9 @@ template, track a `.claude/landis-ii-policy.json.example` with placeholders.
 ## Which file wins
 
 The hooks search upward from the repo root and use the first policy file they
-find. Above the repo root they read only a file you own; one another user owns
-is skipped, and the session start lists it. In one directory `.claude/r-project-policy.json` is read before
+find. Above the repo root they read only a file you own, in a `.claude` folder you
+own; any other is skipped, and the session start lists it. In one directory
+`.claude/r-project-policy.json` is read before
 `.claude/landis-ii-policy.json`, so an R policy file in the same directory (or
 in a parent directory when the repo has none of its own) is the one that loads.
 That explains "my LANDIS-II policy is ignored".

@@ -193,6 +193,22 @@ format_hook() {
   [ "$(cat "$CLAUDE_PROJECT_DIR/new.R")" = 'x=1' ]
 }
 
+@test "air reads the session repo's policy for a file in a nested repo, whoever owns it" {
+  [ "$(id -u)" -ne 0 ] || skip "root owns every file"
+  fake_air
+  export CLAUDE_PROJECT_DIR="$BATS_TEST_TMPDIR/up/proj"
+  pkg="$CLAUDE_PROJECT_DIR/packages/pkg"
+  mkdir -p "$BATS_TEST_TMPDIR/up/.claude" "$CLAUDE_PROJECT_DIR/.claude" "$pkg"
+  git -C "$CLAUDE_PROJECT_DIR" init -q
+  git -C "$pkg" init -q
+  : > "$pkg/air.toml"
+  ln -sf /etc/passwd "$CLAUDE_PROJECT_DIR/.claude/r-project-policy.json"
+  printf '%s\n' '{"noAirFormat": true}' > "$BATS_TEST_TMPDIR/up/.claude/landis-ii-policy.json"
+  printf 'x=1\n' > "$pkg/new.R"
+  format_hook packages/pkg/new.R
+  [ "$(cat "$pkg/new.R")" = 'x = 1' ]
+}
+
 @test "a tracked file that was not air-clean at HEAD is left alone, and Claude is told" {
   fake_air
   air_project
