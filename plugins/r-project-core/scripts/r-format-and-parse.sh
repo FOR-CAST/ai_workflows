@@ -8,6 +8,7 @@
 #
 # Exit 2 => stderr is shown to Claude (PostToolUse cannot block, only inform).
 set -uo pipefail
+. "$(dirname "$0")/_policy.sh"
 
 payload="$(cat)"
 f="$(printf '%s' "$payload" | jq -r '.tool_input.file_path // empty' 2>/dev/null)"
@@ -42,21 +43,13 @@ fi
 # tracked file that was not air-clean at HEAD: formatting it would bury a small
 # edit in a whole-file diff, so Claude is told instead.
 
-# air_allowed: 1 when the nearest policy file above the file (.claude/r-project-policy.json,
-# else .claude/landis-ii-policy.json, at each level) sets noAirFormat.
+# air_allowed: fails when the nearest policy file you own above the file
+# (.claude/r-project-policy.json, else .claude/landis-ii-policy.json, at each
+# level; see policy_search in _policy.sh) sets noAirFormat.
 air_allowed() {
-  local d n
-  d="$(dirname "$f")"
-  while [ "$d" != "/" ]; do
-    for n in r-project-policy.json landis-ii-policy.json; do
-      if [ -f "$d/.claude/$n" ]; then
-        [ "$(jq -r '.noAirFormat // false' "$d/.claude/$n" 2>/dev/null)" != "true" ]
-        return
-      fi
-    done
-    d="$(dirname "$d")"
-  done
-  return 0
+  local p
+  p="$(policy_search "$(cd "$(dirname "$f")" && pwd -P)")" || return 0
+  [ "$(jq -r '.noAirFormat // false' "$p" 2>/dev/null)" != "true" ]
 }
 
 # was_clean: 0 when the file is untracked, outside git, new since HEAD, or

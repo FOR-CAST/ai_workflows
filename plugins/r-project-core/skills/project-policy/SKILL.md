@@ -39,6 +39,10 @@ file means "no opinion": only the universally-safe guards stay active.
 }
 ```
 
+A package under `packages/` with no file of its own uses the nearest one above it.
+The hooks read only a file you own; one another user owns is skipped, and the
+session start lists it.
+
 | Key | Effect when set |
 | --- | --- |
 | `rBinary` | a bare `Rscript`/`R` call gets a non-blocking note naming the pinned binary |

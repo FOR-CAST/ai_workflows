@@ -144,7 +144,9 @@ landis-ii-dev, so only that plugin needs one.
 the policy file (`policy_get`, `policy_list`), listing processes, and the `deny`,
 `advise` and `ask_user` replies. It looks for `.claude/r-project-policy.json` or
 `.claude/landis-ii-policy.json` in each directory from the repo root upward; in one
-directory the r-project name wins.
+directory the r-project name wins. A file you do not own, or a link you do not own,
+is skipped (`owned_by_me`), and the session start lists it; the air hook searches
+the same way from the edited file's folder (`policy_search`).
 
 `r-bundle-landis` enables r-project-core and landis-ii-dev together, so one tool call
 reaches two copies of each guard, and Claude Code runs them in parallel. `hook_once

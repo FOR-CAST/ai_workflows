@@ -7,9 +7,8 @@
 # different versions; some projects use renv exclusively and others do not).
 # Hardcoding either side would be wrong somewhere.
 #
-# Policy file, searched upward from the repo root of $CLAUDE_PROJECT_DIR (or cwd),
-# no higher than $HOME; outside $HOME, only the repo root. Files you do not own
-# are skipped:
+# Policy file, searched upward from the repo root of $CLAUDE_PROJECT_DIR (or cwd);
+# a file you do not own, or a link to one, is skipped:
 #   .claude/r-project-policy.json, or .claude/landis-ii-policy.json
 # (the r-project name wins when a directory holds both).
 # Every key is optional; an absent file means "no opinion", and only the
@@ -55,24 +54,55 @@ path_in() {
   return 1
 }
 
-policy_file() {
-  local d h stop n
-  d="$(repo_root)"
-  ## Climb no higher than $HOME, and outside $HOME read only the repo root:
-  ## anyone can write above it (/tmp, /var/tmp). Skip a file you do not own.
-  h="$(cd "${HOME:-/nonexistent}" 2>/dev/null && pwd -P)" || h=""
-  stop="$d"
-  if [ -n "$h" ] && [ "$h" != "/" ]; then
-    case "$d" in "$h" | "$h"/*) stop="$h" ;; esac
-  fi
-  while [ -n "$d" ]; do
+# owned_by_me <path>: <path> itself (the link, if it is one) and the file it names
+# are both yours. Another user cannot make a file yours, so a policy file planted
+# above the repo (in /tmp or /var/tmp, say) fails this.
+owned_by_me() {
+  [ -O "$1" ] && [ -n "$(find "$1" -maxdepth 0 -user "$(id -u)" 2>/dev/null)" ]
+}
+
+# policy_search <dir>: the first policy file you own in <dir> or a directory above.
+policy_search() {
+  local d="$1" n
+  while [ "$d" != "/" ] && [ "$d" != "." ] && [ -n "$d" ]; do
     for n in r-project-policy.json landis-ii-policy.json; do
-      [ -f "$d/.claude/$n" ] && [ -O "$d/.claude/$n" ] && { printf '%s' "$d/.claude/$n"; return 0; }
+      if [ -f "$d/.claude/$n" ] && owned_by_me "$d/.claude/$n"; then
+        printf '%s' "$d/.claude/$n"
+        return 0
+      fi
     done
-    if [ "$d" = "$stop" ] || [ "$d" = "/" ]; then break; fi
     d="$(dirname "$d")"
   done
   return 1
+}
+
+policy_file() {
+  policy_search "$(repo_root)"
+}
+
+# owner_of [-L] <path>: the user that owns <path> (with -L, the file it links to).
+# shellcheck disable=SC2012  # only the owner column is read; find -printf and stat flags are not portable
+owner_of() { ls -ld "$@" 2>/dev/null | awk '{print $3}'; }
+
+# policy_ignored: each policy file passed over because it is not yours, one per
+# line as "<path> (owner <user>)", from the repo root up to the file that is read.
+policy_ignored() {
+  local d p n o
+  d="$(repo_root)"
+  while [ "$d" != "/" ] && [ "$d" != "." ] && [ -n "$d" ]; do
+    for n in r-project-policy.json landis-ii-policy.json; do
+      p="$d/.claude/$n"
+      { [ -e "$p" ] || [ -L "$p" ]; } || continue
+      if owned_by_me "$p"; then
+        [ -f "$p" ] && return 0
+        continue
+      fi
+      o="$(owner_of "$p")"
+      [ "$o" = "$(id -un)" ] && o="$(owner_of -L "$p")"
+      printf '%s (owner %s)\n' "$p" "${o:-unknown}"
+    done
+    d="$(dirname "$d")"
+  done
 }
 
 # policy_name: the policy file to name in a message: .claude/<name> when one
@@ -269,6 +299,12 @@ session_shared_lines() {
   fi
 
   pf="$(policy_file 2>/dev/null || true)"
+  ign="$(policy_ignored 2>/dev/null || true)"
+  if [ -n "$ign" ]; then
+    echo
+    echo "Ignored policy files (not yours, so another user may have written them):"
+    printf '%s\n' "$ign" | sed 's/^/  - /'
+  fi
   if [ -n "$pf" ]; then
     echo
     echo "Project policy (${pf#"$root"/}):"

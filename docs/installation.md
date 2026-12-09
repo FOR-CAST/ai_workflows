@@ -193,10 +193,10 @@ holds both files the r-project one is read):
 /r-project-core:project-policy
 ```
 
-The hooks read the first policy file they find in the repo root and its parent
-folders, up to your home folder. A repo outside your home folder (a worktree in
-`/var/tmp`, say) uses only its own `.claude/` folder, and a file owned by another
-user is ignored.
+The hooks read the first policy file you own in the repo root or a folder above
+it. A file another user owns, or a link to one, is skipped, and the session start
+lists it: in a shared folder such as `/tmp` or `/var/tmp`, anyone could have
+written it.
 
 | Key | Effect |
 | --- | --- |

@@ -178,6 +178,18 @@ format_hook() {
   [ "$(cat "$CLAUDE_PROJECT_DIR/new.R")" = 'x=1' ]
 }
 
+@test "air skips a policy file you do not own and reads the next one" {
+  [ "$(id -u)" -ne 0 ] || skip "root owns every file"
+  fake_air
+  air_project
+  ln -sf /etc/passwd "$CLAUDE_PROJECT_DIR/.claude/r-project-policy.json"
+  printf '%s\n' '{"noAirFormat": true}' > "$CLAUDE_PROJECT_DIR/.claude/landis-ii-policy.json"
+  printf 'x=1\n' > "$CLAUDE_PROJECT_DIR/new.R"
+  format_hook new.R
+  [ "$status" -eq 0 ]
+  [ "$(cat "$CLAUDE_PROJECT_DIR/new.R")" = 'x=1' ]
+}
+
 @test "a tracked file that was not air-clean at HEAD is left alone, and Claude is told" {
   fake_air
   air_project
