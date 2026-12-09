@@ -91,6 +91,23 @@ up_project() {
   echo "$output" | grep -qE '/up/\.claude/r-project-policy\.json \(owner (nobody|65534)\)'
 }
 
+@test "above the repo, a .claude link you do not own is skipped, even to a folder you own" {
+  [ "$(id -u)" -eq 0 ] || skip "needs root, to give the link to another user"
+  up_project
+  mkdir "$BATS_TEST_TMPDIR/mine"
+  printf '%s\n' '{"publishRequiresApproval": true}' > "$BATS_TEST_TMPDIR/mine/r-project-policy.json"
+  rmdir "$BATS_TEST_TMPDIR/up/.claude"
+  ln -s "$BATS_TEST_TMPDIR/mine" "$BATS_TEST_TMPDIR/up/.claude"
+  # lchown: uutils chown -h changes the folder the link names, not the link
+  perl -MPOSIX -e 'POSIX::lchown(65534, -1, $ARGV[0]) or die "$!\n"' "$BATS_TEST_TMPDIR/up/.claude"
+  [ -n "$(find "$BATS_TEST_TMPDIR/up/.claude" -maxdepth 0 -user 65534)" ]
+  [ -n "$(find "$BATS_TEST_TMPDIR/mine" -maxdepth 0 -user 0)" ]
+  run bash -c 'source "$1" && policy_file' _ "$CORE/_policy.sh"
+  [[ "$output" != */up/.claude/r-project-policy.json ]]
+  run "$CORE/session-context.sh" </dev/null
+  echo "$output" | grep -qE '/up/\.claude/r-project-policy\.json \(owner (nobody|65534)\)'
+}
+
 @test "session start lists a policy file it skipped above the repo, with its owner" {
   [ "$(id -u)" -ne 0 ] || skip "root owns every file"
   up_project

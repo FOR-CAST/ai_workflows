@@ -54,13 +54,17 @@ path_in() {
   return 1
 }
 
-# owned_by_me <path>: <path> itself (the link, if it is one), the file it names and
-# the folder holding it are all yours. Another user cannot make a file yours, so a
-# policy file planted above the repo (in /tmp or /var/tmp, say) fails this; owning
-# the folder keeps them from swapping the file after the check.
+# owned_by_me <path>: <path> and the .claude folder holding it are yours, each both
+# as an entry (the link, if it is one; find does not follow it) and as what it names
+# (-O follows). Another user cannot make a file yours, so a policy file planted above
+# the repo (in /tmp or /var/tmp, say) fails this, and they cannot swap either entry
+# between this check and the read.
 owned_by_me() {
-  [ -O "$1" ] && [ -O "$(dirname "$1")" ] &&
-    [ -n "$(find "$1" -maxdepth 0 -user "$(id -u)" 2>/dev/null)" ]
+  local c me
+  c="$(dirname "$1")" me="$(id -u)"
+  [ -O "$1" ] && [ -O "$c" ] &&
+    [ -n "$(find "$1" -maxdepth 0 -user "$me" 2>/dev/null)" ] &&
+    [ -n "$(find "$c" -maxdepth 0 -user "$me" 2>/dev/null)" ]
 }
 
 # policy_search <dir> [<top>]: the first policy file in <dir> or a directory above
@@ -106,9 +110,10 @@ policy_ignored() {
       p="$d/.claude/$n"
       [ -f "$p" ] || continue
       owned_by_me "$p" && return 0
-      o="$(owner_of "$p")"
-      [ "$o" = "$(id -un)" ] && o="$(owner_of -L "$p")"
-      [ "$o" = "$(id -un)" ] && o="$(owner_of -L "$(dirname "$p")")"
+      for o in "$(owner_of "$p")" "$(owner_of -L "$p")" \
+        "$(owner_of "$(dirname "$p")")" "$(owner_of -L "$(dirname "$p")")"; do
+        [ "$o" != "$(id -un)" ] && break
+      done
       printf '%s (owner %s)\n' "$p" "${o:-unknown}"
     done
     d="$(dirname "$d")"
