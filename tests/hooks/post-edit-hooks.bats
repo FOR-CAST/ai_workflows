@@ -311,6 +311,15 @@ edited() {
     --args "$@"
 }
 
+# created <session> <file>: PostToolUse for a Write that created <file> with its
+# current content, whose patch is empty as the Write tool's is for a new file
+created() {
+  jq -nc --arg s "$1" --arg f "$2" --arg c "$(cat "$2")" \
+    '{session_id: $s, hook_event_name: "PostToolUse", tool_name: "Write",
+      tool_input: {file_path: $f, content: $c},
+      tool_response: {type: "create", filePath: $f, structuredPatch: []}}'
+}
+
 # stopped <session> [stop_hook_active]
 stopped() {
   jq -nc --arg s "$1" --argjson a "${2:-false}" \
@@ -409,10 +418,7 @@ roxy_edit() {
   hook "$(DOCSYNC)" "$(stopped s1)"
   [ "$status" -eq 0 ]
   printf "#' Predict\npredict2 <- function() 1\n" > "$pkg/R/predict.R"
-  hook "$(DOCSYNC)" "$(jq -nc --arg f "$pkg/R/predict.R" \
-    '{session_id: "s1", hook_event_name: "PostToolUse", tool_name: "Write",
-      tool_input: {file_path: $f, content: "#'"'"' Predict\npredict2 <- function() 1\n"},
-      tool_response: {type: "create", filePath: $f, structuredPatch: []}}')"
+  hook "$(DOCSYNC)" "$(created s1 "$pkg/R/predict.R")"
   hook "$(DOCSYNC)" "$(stopped s1)"
   [ "$status" -eq 2 ]
   echo "$output" | grep -qx '  R/predict.R'
@@ -521,10 +527,7 @@ roxy_edit() {
 @test "a new file written with roxygen blocks the stop" {
   make_pkg_repo
   printf "#' Predict\npredict2 <- function() 1\n" > "$pkg/R/predict.R"
-  hook "$(DOCSYNC)" "$(jq -nc --arg f "$pkg/R/predict.R" \
-    '{session_id: "s1", hook_event_name: "PostToolUse", tool_name: "Write",
-      tool_input: {file_path: $f, content: "#'"'"' Predict\npredict2 <- function() 1\n"},
-      tool_response: {type: "create", filePath: $f, structuredPatch: []}}')"
+  hook "$(DOCSYNC)" "$(created s1 "$pkg/R/predict.R")"
   hook "$(DOCSYNC)" "$(stopped s1)"
   [ "$status" -eq 2 ]
   echo "$output" | grep -qx '  R/predict.R'
