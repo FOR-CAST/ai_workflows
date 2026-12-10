@@ -232,10 +232,11 @@ format_hook() {
 
 ## ---------------------------------------------------- rbuildignore-claude --
 
-@test ".claude is added to .Rbuildignore once, beside a DESCRIPTION" {
+@test ".claude is added to .Rbuildignore once, in a package" {
   pkg="$BATS_TEST_TMPDIR/pkg"
   mkdir -p "$pkg/.claude"
   printf 'Package: demo\n' > "$pkg/DESCRIPTION"
+  printf 'export(f)\n' > "$pkg/NAMESPACE"
   printf '^data-raw$' > "$pkg/.Rbuildignore"
   hook "$PKGDEV/rbuildignore-claude.sh" "$(write_payload "$pkg/.claude/settings.json" '{}')"
   [ "$status" -eq 2 ]
@@ -254,31 +255,289 @@ format_hook() {
   [ ! -e "$d/.Rbuildignore" ]
 }
 
-## --------------------------------------------------------- check-doc-sync --
+@test ".Rbuildignore is left alone in a project whose DESCRIPTION names a Package" {
+  d="$BATS_TEST_TMPDIR/project"
+  mkdir -p "$d/.claude"
+  printf 'Type: project\nPackage: demo\n' > "$d/DESCRIPTION"
+  printf 'export(f)\n' > "$d/NAMESPACE"
+  hook "$PKGDEV/rbuildignore-claude.sh" "$(write_payload "$d/.claude/settings.json" '{}')"
+  [ "$status" -eq 0 ]
+  [ ! -e "$d/.Rbuildignore" ]
+}
 
+
+## --------------------------------------------------------- check-doc-sync --
+## PostToolUse records the R files whose roxygen this session changed; Stop checks
+## only those, so another session's uncommitted edits never block this one.
+
+DOCSYNC() { echo "$PKGDEV/check-doc-sync.sh"; }
+
+# make_pkg <dir>: a package with one documented function
+make_pkg() {
+  mkdir -p "$1/R" "$1/man"
+  printf 'Package: demo\n' > "$1/DESCRIPTION"
+  printf "#' Fit\n#' @export\nfit <- function() 1\n" > "$1/R/fit.R"
+  printf 'export(fit)\n' > "$1/NAMESPACE"
+  printf '\\name{fit}\n' > "$1/man/fit.Rd"
+}
+
+# commit_all <repo>
+commit_all() {
+  git -C "$1" add .
+  git -C "$1" -c user.name=t -c user.email=t@t commit -qm init
+}
+
+# make_pkg_repo: a committed package at $pkg, the session's project, and a private
+# state dir
 make_pkg_repo() {
+  export XDG_STATE_HOME="$BATS_TEST_TMPDIR/state"
+  mkdir -p "$XDG_STATE_HOME"
   pkg="$BATS_TEST_TMPDIR/docpkg"
-  mkdir -p "$pkg/R" "$pkg/man"
-  printf 'Package: demo\n' > "$pkg/DESCRIPTION"
-  printf "#' Fit\n#' @export\nfit <- function() 1\n" > "$pkg/R/fit.R"
-  printf 'export(fit)\n' > "$pkg/NAMESPACE"
+  make_pkg "$pkg"
   git -C "$pkg" init -q
-  git -C "$pkg" -c user.name=t -c user.email=t@t add DESCRIPTION R/fit.R NAMESPACE
-  git -C "$pkg" -c user.name=t -c user.email=t@t commit -qm init
+  commit_all "$pkg"
   export CLAUDE_PROJECT_DIR="$pkg"
 }
 
-@test "a roxygen change without regenerated docs blocks the stop and names the file" {
-  make_pkg_repo
+# edited <session> <file> <changed line>...: PostToolUse for an Edit whose result
+# lists those lines, as the Edit tool's structuredPatch does
+edited() {
+  local s="$1" f="$2"
+  shift 2
+  jq -nc --arg s "$s" --arg f "$f" '$ARGS.positional as $l |
+    {session_id: $s, hook_event_name: "PostToolUse", tool_name: "Edit",
+     tool_input: {file_path: $f, old_string: "a", new_string: "b"},
+     tool_response: {filePath: $f, structuredPatch: [{oldStart: 1, newStart: 1, lines: $l}]}}' \
+    --args "$@"
+}
+
+# stopped <session> [stop_hook_active]
+stopped() {
+  jq -nc --arg s "$1" --argjson a "${2:-false}" \
+    '{session_id: $s, hook_event_name: "Stop", stop_hook_active: $a}'
+}
+
+roxy_edit() {
   printf "#' Fit a model\n#' @export\nfit <- function() 1\n" > "$pkg/R/fit.R"
-  run "$PKGDEV/check-doc-sync.sh" </dev/null
+  hook "$(DOCSYNC)" "$(edited "${1:-s1}" "$pkg/R/fit.R" "-#' Fit" "+#' Fit a model")"
+  [ "$status" -eq 0 ]
+}
+
+@test "this session's roxygen edit without regenerated docs blocks the stop" {
+  make_pkg_repo
+  roxy_edit
+  hook "$(DOCSYNC)" "$(stopped s1)"
+  [ "$status" -eq 2 ]
+  echo "$output" | grep -qxF "$pkg:"
+  echo "$output" | grep -qx '  R/fit.R'
+}
+
+@test "a code-only edit does not block the stop" {
+  make_pkg_repo
+  printf "#' Fit\n#' @export\nfit <- function() 2\n" > "$pkg/R/fit.R"
+  hook "$(DOCSYNC)" "$(edited s1 "$pkg/R/fit.R" " #' @export" "-fit <- function() 1" "+fit <- function() 2")"
+  hook "$(DOCSYNC)" "$(stopped s1)"
+  [ "$status" -eq 0 ]
+}
+
+@test "another session's roxygen edit, in a file this one also edited, does not block it" {
+  make_pkg_repo
+  roxy_edit s2
+  printf "#' Fit a model\n#' @export\nfit <- function() 2\n" > "$pkg/R/fit.R"
+  hook "$(DOCSYNC)" "$(edited s1 "$pkg/R/fit.R" "-fit <- function() 1" "+fit <- function() 2")"
+  hook "$(DOCSYNC)" "$(stopped s1)"
+  [ "$status" -eq 0 ]
+  hook "$(DOCSYNC)" "$(stopped s2)"
+  [ "$status" -eq 2 ]
+}
+
+@test "a change is reported once, and again only when its roxygen changes" {
+  make_pkg_repo
+  roxy_edit
+  hook "$(DOCSYNC)" "$(stopped s1)"
+  [ "$status" -eq 2 ]
+  hook "$(DOCSYNC)" "$(stopped s1)"
+  [ "$status" -eq 0 ]
+  printf "#' Fit a model\n#' @export\nfit <- function() 2\n" > "$pkg/R/fit.R"
+  hook "$(DOCSYNC)" "$(edited s1 "$pkg/R/fit.R" "-fit <- function() 1" "+fit <- function() 2")"
+  hook "$(DOCSYNC)" "$(stopped s1)"
+  [ "$status" -eq 0 ]
+  printf "#' Fit two models\n#' @export\nfit <- function() 2\n" > "$pkg/R/fit.R"
+  hook "$(DOCSYNC)" "$(edited s1 "$pkg/R/fit.R" "-#' Fit a model" "+#' Fit two models")"
+  hook "$(DOCSYNC)" "$(stopped s1)"
+  [ "$status" -eq 2 ]
+}
+
+@test "a stop continued by another hook's block is still checked" {
+  make_pkg_repo
+  roxy_edit
+  hook "$(DOCSYNC)" "$(stopped s1 true)"
+  [ "$status" -eq 2 ]
+}
+
+@test "regenerated man/ or a commit lets the stop through" {
+  make_pkg_repo
+  roxy_edit
+  printf '\\name{fit}\n\\title{Fit a model}\n' > "$pkg/man/fit.Rd"
+  hook "$(DOCSYNC)" "$(stopped s1)"
+  [ "$status" -eq 0 ]
+  git -C "$pkg" checkout -q -- man
+  commit_all "$pkg"
+  hook "$(DOCSYNC)" "$(stopped s1)"
+  [ "$status" -eq 0 ]
+}
+
+@test "a file committed since does not block for another session's later edit" {
+  make_pkg_repo
+  roxy_edit s1
+  printf '\\name{fit}\n\\title{Fit a model}\n' > "$pkg/man/fit.Rd"
+  commit_all "$pkg"
+  hook "$(DOCSYNC)" "$(stopped s1)"
+  [ "$status" -eq 0 ]
+  printf "#' Fit a better model\n#' @export\nfit <- function() 1\n" > "$pkg/R/fit.R"
+  hook "$(DOCSYNC)" "$(edited s2 "$pkg/R/fit.R" "-#' Fit a model" "+#' Fit a better model")"
+  hook "$(DOCSYNC)" "$(stopped s1)"
+  [ "$status" -eq 0 ]
+  hook "$(DOCSYNC)" "$(stopped s2)"
+  [ "$status" -eq 2 ]
+}
+
+@test "a recorded file deleted since still blocks the stop" {
+  make_pkg_repo
+  roxy_edit
+  rm "$pkg/R/fit.R"
+  hook "$(DOCSYNC)" "$(stopped s1)"
   [ "$status" -eq 2 ]
   echo "$output" | grep -qx '  R/fit.R'
 }
 
-@test "a code-only change does not block the stop" {
+@test "an Edit whose patch is empty (the diff timed out) is recorded" {
   make_pkg_repo
-  printf "#' Fit\n#' @export\nfit <- function() 2\n" > "$pkg/R/fit.R"
-  run "$PKGDEV/check-doc-sync.sh" </dev/null
+  printf "#' Fit a model\n#' @export\nfit <- function() 1\n" > "$pkg/R/fit.R"
+  hook "$(DOCSYNC)" "$(edited s1 "$pkg/R/fit.R")"
+  hook "$(DOCSYNC)" "$(stopped s1)"
+  [ "$status" -eq 2 ]
+}
+
+@test "a diff.external tool does not hide a roxygen change" {
+  make_pkg_repo
+  git -C "$pkg" config diff.external true
+  roxy_edit
+  hook "$(DOCSYNC)" "$(stopped s1)"
+  [ "$status" -eq 2 ]
+}
+
+@test "a record outlives a stop at which the package has no NAMESPACE" {
+  make_pkg_repo
+  roxy_edit
+  mv "$pkg/NAMESPACE" "$BATS_TEST_TMPDIR/NAMESPACE"
+  hook "$(DOCSYNC)" "$(stopped s1)"
   [ "$status" -eq 0 ]
+  mv "$BATS_TEST_TMPDIR/NAMESPACE" "$pkg/NAMESPACE"
+  hook "$(DOCSYNC)" "$(stopped s1)"
+  [ "$status" -eq 2 ]
+}
+
+@test "a lock left by a killed hook is taken over" {
+  make_pkg_repo
+  d="$XDG_STATE_HOME/ai-workflows/doc-sync"
+  mkdir -p "$d/s1.lock"
+  touch -t 202001010000 "$d/s1.lock"
+  roxy_edit
+  [ ! -e "$d/s1.lock" ]
+  grep -qxF "$pkg/R/fit.R" "$d/s1"
+}
+
+@test "a relative XDG_STATE_HOME is ignored for HOME's default" {
+  make_pkg_repo
+  export HOME="$BATS_TEST_TMPDIR/home" XDG_STATE_HOME=relative
+  roxy_edit
+  grep -qxF "$pkg/R/fit.R" "$HOME/.local/state/ai-workflows/doc-sync/s1"
+  hook "$(DOCSYNC)" "$(stopped s1)"
+  [ "$status" -eq 2 ]
+}
+
+@test "a new file written with roxygen blocks the stop" {
+  make_pkg_repo
+  printf "#' Predict\npredict2 <- function() 1\n" > "$pkg/R/predict.R"
+  hook "$(DOCSYNC)" "$(jq -nc --arg f "$pkg/R/predict.R" \
+    '{session_id: "s1", hook_event_name: "PostToolUse", tool_name: "Write",
+      tool_input: {file_path: $f, content: "#'"'"' Predict\npredict2 <- function() 1\n"},
+      tool_response: {type: "create", filePath: $f, structuredPatch: []}}')"
+  hook "$(DOCSYNC)" "$(stopped s1)"
+  [ "$status" -eq 2 ]
+  echo "$output" | grep -qx '  R/predict.R'
+}
+
+@test "with no tool result to read, the file's diff decides" {
+  make_pkg_repo
+  bare="$(jq -nc --arg f "$pkg/R/fit.R" \
+    '{session_id: "s1", hook_event_name: "PostToolUse", tool_name: "Edit", tool_input: {file_path: $f}}')"
+  printf "#' Fit\n#' @export\nfit <- function() 2\n" > "$pkg/R/fit.R"
+  hook "$(DOCSYNC)" "$bare"
+  hook "$(DOCSYNC)" "$(stopped s1)"
+  [ "$status" -eq 0 ]
+  printf "#' Fit a model\n#' @export\nfit <- function() 2\n" > "$pkg/R/fit.R"
+  hook "$(DOCSYNC)" "$bare"
+  hook "$(DOCSYNC)" "$(stopped s1)"
+  [ "$status" -eq 2 ]
+}
+
+@test "a project whose DESCRIPTION names a Package is not checked" {
+  make_pkg_repo
+  printf 'Type: project\nPackage: demo\n' > "$pkg/DESCRIPTION"
+  commit_all "$pkg"
+  roxy_edit
+  hook "$(DOCSYNC)" "$(stopped s1)"
+  [ "$status" -eq 0 ]
+  [ ! -e "$XDG_STATE_HOME/ai-workflows/doc-sync/s1" ]
+}
+
+@test "a DESCRIPTION with no NAMESPACE beside it is not a package" {
+  make_pkg_repo
+  git -C "$pkg" rm -q NAMESPACE
+  commit_all "$pkg"
+  roxy_edit
+  hook "$(DOCSYNC)" "$(stopped s1)"
+  [ "$status" -eq 0 ]
+}
+
+@test "a package nested in a project is checked, and named" {
+  make_pkg_repo
+  proj="$BATS_TEST_TMPDIR/proj"
+  mkdir -p "$proj"
+  printf 'Type: project\nPackage: proj\n' > "$proj/DESCRIPTION"
+  pkg="$proj/packages/demo"
+  make_pkg "$pkg"
+  git -C "$proj" init -q
+  commit_all "$proj"
+  export CLAUDE_PROJECT_DIR="$proj"
+  roxy_edit
+  hook "$(DOCSYNC)" "$(stopped s1)"
+  [ "$status" -eq 2 ]
+  echo "$output" | grep -qxF "$pkg:"
+  echo "$output" | grep -qx '  R/fit.R'
+}
+
+@test "never runs a package repository's fsmonitor command" {
+  make_pkg_repo
+  printf '#!/bin/sh\ntouch "%s"\n' "$BATS_TEST_TMPDIR/fsmonitor-ran" > "$BATS_TEST_TMPDIR/fsmon"
+  chmod +x "$BATS_TEST_TMPDIR/fsmon"
+  git -C "$pkg" config core.fsmonitor "$BATS_TEST_TMPDIR/fsmon"
+  roxy_edit
+  hook "$(DOCSYNC)" "$(stopped s1)"
+  [ "$status" -eq 2 ]
+  [ ! -e "$BATS_TEST_TMPDIR/fsmonitor-ran" ]
+}
+
+@test "silent on an empty or malformed payload, or one with no usable session" {
+  make_pkg_repo
+  hook "$(DOCSYNC)" ''
+  [ "$status" -eq 0 ]
+  hook "$(DOCSYNC)" 'not json'
+  [ "$status" -eq 0 ]
+  hook "$(DOCSYNC)" '{"hook_event_name": "Stop"}'
+  [ "$status" -eq 0 ]
+  roxy_edit '../s1'
+  [ -z "$(ls -A "$XDG_STATE_HOME")" ]
 }

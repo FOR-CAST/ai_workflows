@@ -4,17 +4,18 @@
 # `R CMD check ... NOTE: Found the following hidden files and directories: .claude`
 # appears 28 times in the session record. Self-inflicted, and a one-line fix.
 set -uo pipefail
+. "$(dirname "$0")/_package.sh"
 f="$(cat | jq -r '.tool_input.file_path // empty' 2>/dev/null)"
 [ -z "$f" ] && exit 0
 case "$f" in */.claude/*|.claude/*) ;; *) exit 0 ;; esac
 
-# Walk up to the .claude parent; act only if it sits beside a DESCRIPTION.
+# Walk up to the .claude parent; act only if it is a package (not a project's
+# DESCRIPTION, where R CMD check never runs).
 d="$(cd "$(dirname "$f")" 2>/dev/null && pwd)" || exit 0
 while [ "$d" != "/" ] && [ "$(basename "$d")" != ".claude" ]; do d="$(dirname "$d")"; done
 [ "$d" = "/" ] && exit 0
 root="$(dirname "$d")"
-[ -f "$root/DESCRIPTION" ] || exit 0
-grep -q '^Package:' "$root/DESCRIPTION" 2>/dev/null || exit 0
+is_r_package "$root" || exit 0
 
 rbi="$root/.Rbuildignore"
 if [ -f "$rbi" ] && grep -qF '^\.claude$' "$rbi" 2>/dev/null; then exit 0; fi

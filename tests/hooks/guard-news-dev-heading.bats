@@ -17,6 +17,7 @@ with_package() {
   PKG="$BATS_TEST_TMPDIR/pkg"
   mkdir -p "$PKG"
   printf 'Package: pkg\nVersion: 1.2.0.9027\n' > "$PKG/DESCRIPTION"
+  printf 'export(f)\n' > "$PKG/NAMESPACE"
   printf '%s\n\n## Bug fixes\n\n* fixed a thing\n\n# pkg 1.2.0\n\n* released\n' "$DEV_HEADING" > "$PKG/NEWS.md"
 }
 
@@ -125,6 +126,13 @@ $DEV_HEADING
 @test "ignores a NEWS.md that is not beside a DESCRIPTION" {
   with_package
   rm "$PKG/DESCRIPTION"
+  hook "$(GUARD)" "$(edit_payload "$PKG/NEWS.md" "x" "# pkg 1.2.0.9028")"
+  [ "$(decision)" = none ]
+}
+
+@test "ignores a project's NEWS.md, even one whose DESCRIPTION names a Package" {
+  with_package
+  printf 'Type: project\nPackage: pkg\nVersion: 1.2.0\n' > "$PKG/DESCRIPTION"
   hook "$(GUARD)" "$(edit_payload "$PKG/NEWS.md" "x" "# pkg 1.2.0.9028")"
   [ "$(decision)" = none ]
 }

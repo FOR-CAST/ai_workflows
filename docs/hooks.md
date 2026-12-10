@@ -74,11 +74,16 @@ pull request, or an R-session server run code, with no prompt.
 
 ## r-package-dev
 
+These hooks act only in an R package: a `DESCRIPTION` with a `Package:` field, no
+`Type:` other than `Package`, and a `NAMESPACE` beside it. A project's `DESCRIPTION`
+(`Type: project`, or no `NAMESPACE`) does not count, even when it names a package.
+
 | Event | Script | What it does |
 | --- | --- | --- |
-| PreToolUse | `guard-news-dev-heading.sh` | denies a `NEWS.md` heading that names a development version (`# pkg 1.2.0.9027`) beside a `DESCRIPTION`. Release retitling renames one heading only, so a numbered one is left above the release, advertising versions that never shipped. Carrying an existing heading through an edit, or deleting one while folding the file back in, both pass |
-| PostToolUse | `rbuildignore-claude.sh` | appends `^\.claude$` to `.Rbuildignore` when a `.claude/` dir appears beside a `DESCRIPTION` -- removes a check NOTE that occurred 28 times |
-| Stop | `check-doc-sync.sh` | blocks the turn if roxygen lines changed in `R/` but `man/` and `NAMESPACE` were not regenerated, and reminds you to check the roxygen2 version first |
+| PreToolUse | `guard-news-dev-heading.sh` | denies a `NEWS.md` heading that names a development version (`# pkg 1.2.0.9027`) in a package. Release retitling renames one heading only, so a numbered one is left above the release, advertising versions that never shipped. Carrying an existing heading through an edit, or deleting one while folding the file back in, both pass |
+| PostToolUse | `rbuildignore-claude.sh` | appends `^\.claude$` to `.Rbuildignore` when a `.claude/` dir appears in a package -- removes a check NOTE that occurred 28 times |
+| PostToolUse | `check-doc-sync.sh` | records each `R/*.R` file in a package whose roxygen lines this session's Edit or Write changed |
+| Stop | `check-doc-sync.sh` | blocks the turn if a file it recorded still has roxygen changes against `HEAD` while that package's `man/` and `NAMESPACE` are unmodified, and reminds you to check the roxygen2 version first. A file only another session edited in a shared worktree is not counted (tracking is per file: in a file both edited, all its roxygen changes count), a package nested in a project is checked, and each set of roxygen changes is reported once: a later roxygen edit to one of those files reports them again, while an edit that leaves their roxygen as it was does not. Edits made through Bash are not seen. The record (and what was last reported) is kept per session under `${XDG_STATE_HOME:-~/.local/state}/ai-workflows/doc-sync/`, kept on the machine that ran the session; a file whose roxygen is committed or reverted leaves it, and a record untouched for 30 days is deleted. A session resumed on another machine starts with no record |
 
 ## landis-ii-dev
 

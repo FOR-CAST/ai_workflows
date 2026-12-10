@@ -13,6 +13,7 @@
 # through, and removing one while folding the file back into shape, both pass --
 # that repair is the point, and blocking it would strand the mistake in place.
 set -uo pipefail
+. "$(dirname "$0")/_package.sh"
 
 payload="$(cat)"
 [ -z "$payload" ] && exit 0
@@ -24,8 +25,9 @@ case "$(basename "$f")" in
   *) exit 0 ;;
 esac
 
-# Package convention, package scope: a NEWS.md elsewhere answers to its own repo.
-[ -f "$(dirname "$f")/DESCRIPTION" ] || exit 0
+# Package convention, package scope: a NEWS.md elsewhere, a project's included,
+# answers to its own rules.
+is_r_package "$(dirname "$f")" || exit 0
 
 # A heading naming a four-part (development) version. Three-part release headings
 # are what use_version() itself writes, so they are none of this hook's business.
