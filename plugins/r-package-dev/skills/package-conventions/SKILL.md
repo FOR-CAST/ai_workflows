@@ -76,7 +76,9 @@ Run `devtools::document()` before committing, and stage the regenerated `man/` a
 files disagree is a broken intermediate state. Roughly twenty standalone catch-up
 commits across these repos (`redoc`, `rebuild documentation`, `with prev`) exist
 because the documentation was left behind. A `Stop` hook in this plugin warns when
-roxygen lines changed in `R/` but `man/` and `NAMESPACE` are unmodified.
+roxygen lines this session changed in a package's `R/`, with Edit or Write, are
+not yet in `man/` and `NAMESPACE`. It does not see edits made through Bash (`sed`,
+an R script): run `document()` after those yourself.
 
 A documentation commit of its own is right only when the code did not cause it:
 
@@ -194,8 +196,8 @@ itself with the variables set when they are missing (see
 
 `R CMD check ... NOTE: Found the following hidden files and directories: .claude`
 occurs 28 times in the session record. A `PostToolUse` hook in this plugin appends
-the entry automatically whenever a `.claude/` directory appears beside a
-`DESCRIPTION`.
+the entry automatically whenever a `.claude/` directory appears in a package (a
+`DESCRIPTION` with `Package:`, no `Type:` other than `Package`, and a `NAMESPACE`).
 
 ## `CITATION.cff`
 
