@@ -402,6 +402,57 @@ roxy_edit() {
   [ "$status" -eq 2 ]
 }
 
+@test "a later roxygen edit in another file is reported though man/ was regenerated for the first" {
+  make_pkg_repo
+  roxy_edit
+  printf '\\name{fit}\n\\title{Fit a model}\n' > "$pkg/man/fit.Rd"
+  hook "$(DOCSYNC)" "$(stopped s1)"
+  [ "$status" -eq 0 ]
+  printf "#' Predict\npredict2 <- function() 1\n" > "$pkg/R/predict.R"
+  hook "$(DOCSYNC)" "$(jq -nc --arg f "$pkg/R/predict.R" \
+    '{session_id: "s1", hook_event_name: "PostToolUse", tool_name: "Write",
+      tool_input: {file_path: $f, content: "#'"'"' Predict\npredict2 <- function() 1\n"},
+      tool_response: {type: "create", filePath: $f, structuredPatch: []}}')"
+  hook "$(DOCSYNC)" "$(stopped s1)"
+  [ "$status" -eq 2 ]
+  echo "$output" | grep -qx '  R/predict.R'
+  ! echo "$output" | grep -qx '  R/fit.R'
+}
+
+@test "a state reported, documented, then returned to is reported again" {
+  make_pkg_repo
+  roxy_edit
+  hook "$(DOCSYNC)" "$(stopped s1)"
+  [ "$status" -eq 2 ]
+  printf "#' Fit models\n#' @export\nfit <- function() 1\n" > "$pkg/R/fit.R"
+  hook "$(DOCSYNC)" "$(edited s1 "$pkg/R/fit.R" "-#' Fit a model" "+#' Fit models")"
+  printf '\\name{fit}\n\\title{Fit models}\n' > "$pkg/man/fit.Rd"
+  hook "$(DOCSYNC)" "$(stopped s1)"
+  [ "$status" -eq 0 ]
+  roxy_edit
+  hook "$(DOCSYNC)" "$(stopped s1)"
+  [ "$status" -eq 2 ]
+}
+
+@test "a regenerated NAMESPACE counts in a package with no .Rd files" {
+  make_pkg_repo
+  git -C "$pkg" rm -rq man
+  commit_all "$pkg"
+  roxy_edit
+  printf 'export(fit)\nexport(fit2)\n' > "$pkg/NAMESPACE"
+  hook "$(DOCSYNC)" "$(stopped s1)"
+  [ "$status" -eq 0 ]
+}
+
+@test "a figure written into man/ is not taken for regenerated docs" {
+  make_pkg_repo
+  roxy_edit
+  mkdir -p "$pkg/man/figures"
+  printf 'png' > "$pkg/man/figures/README-plot.png"
+  hook "$(DOCSYNC)" "$(stopped s1)"
+  [ "$status" -eq 2 ]
+}
+
 @test "a recorded file deleted since still blocks the stop" {
   make_pkg_repo
   roxy_edit
@@ -446,6 +497,16 @@ roxy_edit() {
   roxy_edit
   [ ! -e "$d/s1.lock" ]
   grep -qxF "$pkg/R/fit.R" "$d/s1"
+}
+
+@test "a session idle for 30 days is dropped, with the files beside its record" {
+  make_pkg_repo
+  d="$XDG_STATE_HOME/ai-workflows/doc-sync"
+  mkdir -p "$d"
+  touch -t 202001010000 "$d/old" "$d/old.m.1" "$d/old.warned"
+  roxy_edit
+  [ ! -e "$d/old" ] && [ ! -e "$d/old.m.1" ] && [ ! -e "$d/old.warned" ]
+  [ -e "$d/s1" ]
 }
 
 @test "a relative XDG_STATE_HOME is ignored for HOME's default" {
@@ -528,6 +589,20 @@ roxy_edit() {
   hook "$(DOCSYNC)" "$(stopped s1)"
   [ "$status" -eq 2 ]
   [ ! -e "$BATS_TEST_TMPDIR/fsmonitor-ran" ]
+}
+
+@test "never runs a package repository's clean filter" {
+  make_pkg_repo
+  printf '#!/bin/sh\ntouch "%s"\ncat\n' "$BATS_TEST_TMPDIR/filter-ran" > "$BATS_TEST_TMPDIR/clean"
+  chmod +x "$BATS_TEST_TMPDIR/clean"
+  git -C "$pkg" config filter.evil.clean "$BATS_TEST_TMPDIR/clean"
+  printf '* filter=evil\n' > "$pkg/.git/info/attributes"
+  roxy_edit
+  printf "#' Fit models\n#' @export\nfit <- function() 1\n" > "$pkg/R/fit.R"
+  hook "$(DOCSYNC)" "$(edited s1 "$pkg/R/fit.R" "-#' Fit a model" "+#' Fit models")"
+  hook "$(DOCSYNC)" "$(stopped s1)"
+  [ "$status" -eq 2 ]
+  [ ! -e "$BATS_TEST_TMPDIR/filter-ran" ]
 }
 
 @test "silent on an empty or malformed payload, or one with no usable session" {
