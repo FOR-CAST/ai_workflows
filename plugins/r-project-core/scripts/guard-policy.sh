@@ -38,9 +38,9 @@ that branch as above. To try it before pushing, devtools::load_all() the clone. 
 the lockfile only once the change is on the branch the project tracks: a pull-request
 branch is usually deleted after it merges.
 
-devtools, remotes, pak, Require::Install() and SpaDES.project::setupProject() all install without
-recording the result in renv.lock, so the next restore on another machine silently
-differs.
+devtools, remotes, pak, Require::Install() and SpaDES.project::setupProject() all
+install without recording the result in renv.lock, so the next restore on another
+machine silently differs.
 
 Never install development tools into the project library. For dev dependencies use
 a vanilla session and pak::local_install_dev_deps(), so the project renv library
