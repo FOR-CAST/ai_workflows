@@ -26,16 +26,25 @@ claude plugin marketplace add "$root" >/dev/null
 ## installed and every bundle above it inherits the error.
 ## `allowCrossMarketplaceDependenciesOn` names marketplaces, not sources, so the
 ## source belongs here. A new entry there fails this check until it is listed.
+## Give full HTTPS URLs: when HTTPS fails, an owner/repo shorthand falls back to SSH,
+## which a CI runner has no key for, and the error then names only SSH.
 source_for() {
   case "$1" in
-    posit-dev-skills) echo "posit-dev/skills" ;;
+    posit-dev-skills) echo "https://github.com/posit-dev/skills.git" ;;
     *) return 1 ;;
   esac
 }
 while IFS= read -r m; do
   [ -z "$m" ] && continue
   if src="$(source_for "$m")"; then
-    claude plugin marketplace add "$src" >/dev/null
+    ## A clone from GitHub fails now and then: try three times before failing.
+    tries=0
+    until claude plugin marketplace add "$src" >/dev/null; do
+      tries=$((tries + 1))
+      [ "$tries" -ge 3 ] && exit 1
+      echo "Adding marketplace '$m' failed; retrying in 15 s." >&2
+      sleep 15
+    done
   else
     echo "No source known for cross-marketplace dependency marketplace '$m'." >&2
     echo "Add it to source_for() in ${0##*/}." >&2
