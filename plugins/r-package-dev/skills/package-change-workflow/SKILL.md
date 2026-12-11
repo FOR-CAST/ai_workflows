@@ -1,6 +1,6 @@
 ---
 name: package-change-workflow
-description: "The end-to-end workflow for changing a co-developed R package that a project depends on: confirm branch and freshness (main vs development, submodule up to date), implement on development, test locally, push, monitor CI, merge to main only when CI is clean, then install into the project from remote main and record it. Use whenever a change to an R package is needed, including packages carried as git submodules under packages/, even when the request is framed as a project fix."
+description: "The end-to-end workflow for changing a co-developed R package that a project depends on: confirm branch and freshness (main vs development, submodule up to date), implement on development, test locally, push, monitor CI, merge to main only when CI is clean, then install into the project from remote main (or development, where the project's lockfile tracks it) and record it. Use whenever a change to an R package is needed, including packages carried as git submodules under packages/, even when the request is framed as a project fix."
 when_to_use: "Fixing or adding a feature in an R package the user maintains; a project bug whose root cause is in one of its packages; editing files under packages/<pkg>/; asked to bump, release, merge or install a package into a project; about to run renv::install on a package the user develops."
 argument-hint: "[package name or path]"
 paths:
@@ -166,8 +166,23 @@ answers with a 5xx error, wait 5-10 minutes and try again.
 
 ## Stage 4 -- Merge to main (only on clean CI)
 
-**`main` carries only release versions.** Projects install from `main`, so its
-version must name a real release, never `x.y.z.9xxx`. Before asking to merge, on
+**First check which branch the project tracks:**
+
+```sh
+jq -r '.Packages["<pkg>"].RemoteRef' renv.lock
+```
+
+`development` means the project follows the package's development branch on
+purpose, usually because another group owns the package and releases to `main`
+rarely. Skip this stage: a release is the owner's decision, not a step before
+installing. Once the change is on `development` (merged, if it went by pull request)
+with clean CI, ask for approval to install (Checkpoint B, without the merge), then go
+to Stage 5 and install from `development`. An unreleased `main` is
+never a reason to fork the package, copy its code into the project, or move it into
+another package.
+
+**`main` carries only release versions.** Projects that track `main` install from
+it, so its version must name a real release, never `x.y.z.9xxx`. Before asking to merge, on
 `development`: `usethis::use_version("patch")` (or `"minor"`), which also retitles the
 `NEWS.md` development heading; commit, push with approval, and wait for green CI on
 that commit.
@@ -215,8 +230,15 @@ to cite.
 
 **Install from the remote, never from the local path.** Installing from
 `packages/<pkg>` records a local source in the lockfile that no other machine or
-clone can restore. The lockfile must say `Source: GitHub`, `RemoteRef: main`, and a
-`RemoteSha` that exists on the remote.
+clone can restore. The lockfile must say `Source: GitHub`, `RemoteRef: main` (or
+`development`, where the project tracks it -- see Stage 4), and a `RemoteSha` that
+exists on the remote. Below, read `development` for `main` in that case.
+
+**Testing a pull request before it merges:** install its branch
+(`renv::install("<owner>/<pkg>@<branch>", lock = TRUE, prompt = FALSE)`) in a
+scratch clone or library, and never commit or push that lockfile. The branch is
+usually deleted after the merge, so the lock would name a ref that no longer exists.
+Commit the lockfile from the tracked branch after the merge.
 
 First confirm no long run is live in this project -- replacing a package under
 live workers breaks them hours in. The `SessionStart` report lists what was running;
