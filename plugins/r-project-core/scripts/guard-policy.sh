@@ -27,12 +27,18 @@ n=" $(printf '%s' "$cmd" | tr '\n' ';' | tr -s '[:space:]' ' ') "
 if [ "$(policy_get '.packageInstall')" = "renv" ]; then
   if grep -Eq 'install\.packages\(|devtools::install(_[a-z]+)?\(|remotes::install_|BiocManager::install\(|pak::(pak|pkg_install|local_install|local_install_deps)\(|Require::(Install|Require)\(|setupProject\(' <<<"$n"; then
     deny "BLOCKED: this project installs packages through renv only.
+The package itself is not blocked, only this way of installing it.
 
 Use, in the project session:
   renv::install(\"<repo>/<pkg>@<branch>\", lock = TRUE, prompt = FALSE)
   renv::restore()
 
-pak, Require::Install() and SpaDES.project::setupProject() all install without
+To use a change made in a local clone of a package, push it to a branch and install
+that branch as above. To try it before pushing, devtools::load_all() the clone. Commit
+the lockfile only once the change is on the branch the project tracks: a pull-request
+branch is usually deleted after it merges.
+
+devtools, remotes, pak, Require::Install() and SpaDES.project::setupProject() all install without
 recording the result in renv.lock, so the next restore on another machine silently
 differs.
 

@@ -50,6 +50,17 @@ setup() {
   [ "$(decision)" = deny ]
 }
 
+@test "renv install denial says the package is allowed and how to install a local change" {
+  with_policy '{"packageInstall": "renv"}'
+  bash_hook "$G" "Rscript -e 'devtools::install(\"../pkg\")'"
+  [ "$(decision)" = deny ]
+  [[ "$(reason)" == *"The package itself is not blocked"* ]]
+  [[ "$(reason)" == *"push it to a branch"* ]]
+  [[ "$(reason)" == *"devtools::load_all()"* ]]
+  bash_hook "$G" "Rscript -e 'pak::local_install(\"../pkg\")'"
+  [ "$(decision)" = deny ]
+}
+
 @test "renv policy denies a bare snapshot, not an explicit one" {
   with_policy '{"packageInstall": "renv"}'
   bash_hook "$G" "Rscript -e 'renv::snapshot()'"
