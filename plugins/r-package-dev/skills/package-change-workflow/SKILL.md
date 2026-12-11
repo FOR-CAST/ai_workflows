@@ -73,9 +73,10 @@ Then answer each of these:
    If it will not fast-forward, local and remote have diverged -- stop and report.
 7. **Is local `development` ahead of the remote with commits you did not make?**
    Unpushed commits in a shared worktree may be another session's. Ask.
-8. **For a submodule: where does the project's pointer sit?** Compare it with
-   `origin/main` and with the `RemoteSha` recorded for the package in the project's
-   `renv.lock`:
+8. **For a submodule: where does the project's pointer sit?** Compare it with the
+   branch the project tracks (`origin/main`, or `origin/development` where `renv.lock`
+   says `RemoteRef: development`) and with the `RemoteSha` recorded for the package in
+   the project's `renv.lock`:
    ```sh
    git submodule status "$P"
    jq -r '.Packages["<pkg>"] | "\(.Version) \(.RemoteRef) \(.RemoteSha)"' renv.lock
@@ -226,7 +227,7 @@ Checkpoint B only when the user wants this version archived, and never write the
 anywhere until Zenodo has minted it. `r-reporting:provenance-receipts` covers which DOI
 to cite.
 
-## Stage 5 -- Install into the project from remote main
+## Stage 5 -- Install into the project from the remote branch it tracks
 
 **Install from the remote, never from the local path.** Installing from
 `packages/<pkg>` records a local source in the lockfile that no other machine or
@@ -275,7 +276,7 @@ Move the submodule pointer to that
 same commit, so the pointer and the lockfile agree:
 
 ```sh
-git -C "$P" switch --detach origin/main          # or stay on development if it equals main
+git -C "$P" switch --detach origin/main          # the tracked branch; stay put if HEAD already equals it
 git add "$P" renv.lock
 ```
 
@@ -317,7 +318,7 @@ Consolidated, so they can be batched into one prompt at the next checkpoint:
 - no `development` branch;
 - a dirty working tree, or unpushed commits you did not make;
 - `development` has diverged from `origin/development`;
-- the submodule pointer, `origin/main`, and the lockfile `RemoteSha` disagree
-  before you start;
+- the submodule pointer, the tracked branch (`origin/main` or `origin/development`),
+  and the lockfile `RemoteSha` disagree before you start;
 - CI failed, did not run, or was skipped;
 - a pipeline is running when it is time to install.
