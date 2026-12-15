@@ -14,7 +14,7 @@ payload="$(cat)"
 root="$(repo_root)"
 source_name="$(jq -r '.source // empty' <<<"$payload" 2>/dev/null)"
 if hook_once "$payload" "session-shared-${source_name:-none}"; then
-  session_shared_lines
+  session_shared_lines r-project-core
 fi
 
 # --- how defects get fixed --------------------------------------------------

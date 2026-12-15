@@ -79,10 +79,61 @@ setup() {
 }
 
 @test "when r-project-core's copy runs first, it names landis-ii-dev's policy skill" {
+  mkdir -p "$HOME/.claude"
+  echo '{"enabledPlugins":{"landis-ii-dev@ai-workflows":true}}' >"$HOME/.claude/settings.json"
   run bash -c '{ "$1" <<<"$3"; "$2" <<<"$3"; }' _ "$CORE/session-context.sh" "$G" "$PAYLOAD"
   [ "$status" -eq 0 ]
   [ "$(echo "$output" | grep -c '^Host:')" -eq 1 ]
   echo "$output" | grep -qF 'LANDIS-II repo.'
   echo "$output" | grep -qF 'Run /landis-ii-dev:project-policy to create one.'
   ! echo "$output" | grep -qF 'r-project-core:project-policy'
+  ! echo "$output" | grep -qF 'not enabled here'
+}
+
+@test "r-project-core alone in a LANDIS-II repo says the policy skill needs landis-ii-dev" {
+  run "$CORE/session-context.sh" <<<"$PAYLOAD"
+  [ "$status" -eq 0 ]
+  echo "$output" | grep -qF 'Run /landis-ii-dev:project-policy to create one. It comes with the landis-ii-dev plugin, which is not enabled here.'
+  # enabled through r-bundle-landis, which depends on it: no note
+  mkdir -p "$R/.claude"
+  echo '{"enabledPlugins":{"r-bundle-landis@ai-workflows":true}}' >"$R/.claude/settings.json"
+  run "$CORE/session-context.sh" <<<'{"session_id":"s2","source":"startup"}'
+  echo "$output" | grep -qF 'Run /landis-ii-dev:project-policy to create one.'
+  ! echo "$output" | grep -qF 'not enabled here'
+}
+
+@test "an R project that enables r-bundle-landis in its tracked settings.json gets the defect-analysis line" {
+  P="$BATS_TEST_TMPDIR/rproj"
+  mkdir -p "$P/.claude"
+  git -C "$P" init -q
+  export CLAUDE_PROJECT_DIR="$P"
+  echo '{"enabledPlugins":{"r-bundle-landis@ai-workflows":true}}' >"$P/.claude/settings.json"
+  run "$G" <<<"$PAYLOAD"
+  [ "$status" -eq 0 ]
+  echo "$output" | grep -qF 'A LANDIS-II run that looks wrong: skill landis-ii-dev:defect-analysis before any workaround.'
+}
+
+@test "with HOME unset, an R project that enables r-landis-ii still gets its line" {
+  P="$BATS_TEST_TMPDIR/rproj"
+  mkdir -p "$P/.claude"
+  git -C "$P" init -q
+  export CLAUDE_PROJECT_DIR="$P"
+  echo '{"enabledPlugins":{"r-landis-ii@ai-workflows":true}}' >"$P/.claude/settings.local.json"
+  run env -u HOME "$G" <<<"$PAYLOAD"
+  [ "$status" -eq 0 ]
+  echo "$output" | grep -qF 'A LANDIS-II run that looks wrong: skill landis-ii-dev:defect-analysis before any workaround.'
+}
+
+@test "without jq, a LANDIS-II repo still gets the jq warning and the rules line" {
+  run env PATH="$(path_without jq)" "$G" <<<"$PAYLOAD"
+  [ "$status" -eq 0 ]
+  echo "$output" | grep -qF 'jq not found'
+  echo "$output" | grep -qF 'LANDIS-II repo.'
+}
+
+@test "a payload without a session id still gets the shared block" {
+  run "$G" <<<'{"source":"startup"}'
+  [ "$status" -eq 0 ]
+  echo "$output" | grep -q '^Host:'
+  echo "$output" | grep -qF 'LANDIS-II repo.'
 }

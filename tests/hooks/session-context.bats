@@ -60,19 +60,6 @@ teardown() {
   echo "$output" | grep -q 'while a run of THIS project is live'
 }
 
-# path_without <tool>: a PATH holding every command on the current PATH but <tool>.
-path_without() {
-  local bin="$BATS_TEST_TMPDIR/path-without-$1" d f
-  mkdir -p "$bin"
-  local IFS=:
-  for d in $PATH; do
-    for f in "$d"/*; do
-      [ -x "$f" ] && [ "${f##*/}" != "$1" ] && [ ! -e "$bin/${f##*/}" ] && ln -s "$f" "$bin/${f##*/}"
-    done
-  done
-  echo "$bin"
-}
-
 @test "warns when jq is missing, because every guard then allows everything" {
   run env PATH="$(path_without jq)" "$G" </dev/null
   [ "$status" -eq 0 ]
@@ -115,5 +102,13 @@ path_without() {
   [ "$status" -eq 0 ]
   echo "$output" | grep -qF "WARNING: $old is set but no longer read; set AI_WORKFLOWS_HOST_PATTERNS instead."
   run "$G" </dev/null
+  [[ "$output" != *"no longer read"* ]]
+}
+
+@test "an old-prefix override set to an empty value is not named" {
+  # an empty value was read as unset under the old name too, so nothing stopped working
+  old="FOR""CAST_ASCII_EXT"
+  run env "$old=" "$G" </dev/null
+  [ "$status" -eq 0 ]
   [[ "$output" != *"no longer read"* ]]
 }

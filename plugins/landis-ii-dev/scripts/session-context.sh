@@ -12,19 +12,6 @@ root="$(repo_root)"
 is_landis=0
 landis_repo "$root" && is_landis=1
 
-# plugin_enabled KEY: the last of the three settings files that sets KEY decides.
-plugin_enabled() {
-  local f v r=""
-  for f in "$HOME/.claude/settings.json" \
-    "${CLAUDE_PROJECT_DIR:-$PWD}/.claude/settings.json" \
-    "${CLAUDE_PROJECT_DIR:-$PWD}/.claude/settings.local.json"; do
-    [ -f "$f" ] || continue
-    v="$(jq -r --arg k "$1" 'if (.enabledPlugins | type) == "object" and (.enabledPlugins | has($k)) then (.enabledPlugins[$k] | tostring) else empty end' "$f" 2>/dev/null)" || v=""
-    [ -n "$v" ] && r="$v"
-  done
-  [ "$r" = true ]
-}
-
 r_line=0
 if [ "$is_landis" -eq 0 ] && command -v jq >/dev/null 2>&1; then
   if plugin_enabled 'r-landis-ii@ai-workflows' || plugin_enabled 'r-bundle-landis@ai-workflows'; then
@@ -36,7 +23,7 @@ fi
 
 source_name="$(jq -r '.source // empty' <<<"$payload" 2>/dev/null)"
 if hook_once "$payload" "session-shared-${source_name:-none}"; then
-  session_shared_lines
+  session_shared_lines landis-ii-dev
   echo
 fi
 
