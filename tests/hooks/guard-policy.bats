@@ -159,6 +159,10 @@ setup() {
   [ "$(decision)" = none ]
   bash_hook "$G" "ssh compute-node 'Rscript -e \"targets::tar_make()\"'"
   [ "$(decision)" = none ]
+  bash_hook "$G" "ssh compute-node 'bash -lc \"dotnet build\"'"
+  [ "$(decision)" = none ]
+  bash_hook "$G" 'systemd-run --user --unit x -p MemoryMax=4G dotnet build'
+  [ "$(decision)" = none ]
   bash_hook "$G" "systemd-run --user --scope -p MemoryMax=4G Rscript -e 'targets::tar_make()'"
   [ "$(decision)" = none ]
 }
@@ -179,6 +183,20 @@ setup() {
     'landis-ii-8.cmd scenario.txt' \
     'apptainer exec landis.sif true' \
     'singularity run landis.sif'; do
+    bash_hook "$G" "$c"
+    [ "$(decision)" = deny ] || { echo "not denied: $c" >&2; false; }
+  done
+}
+
+@test ".NET runs and restores, msbuild and container image builds are heavy on a control node" {
+  with_policy "{\"controllerHosts\": [\"$(hostname -s)\"]}"
+  for c in \
+    'dotnet run' \
+    'dotnet restore' \
+    'dotnet msbuild x.sln' \
+    'msbuild x.sln' \
+    'apptainer build x.sif x.def' \
+    'singularity build x.sif x.def'; do
     bash_hook "$G" "$c"
     [ "$(decision)" = deny ] || { echo "not denied: $c" >&2; false; }
   done
@@ -214,12 +232,56 @@ setup() {
   done
 }
 
+@test "after timeout, sudo, xargs, env options or an uncapped systemd-run, heavy commands are still heavy" {
+  with_policy "{\"controllerHosts\": [\"$(hostname -s)\"]}"
+  for c in \
+    'timeout 600 dotnet build' \
+    'timeout -k 5 10m quarto render a.qmd' \
+    'sudo dotnet build' \
+    'sudo -u bob R CMD check .' \
+    'xargs -n1 dotnet test' \
+    "find . -name '*.csproj' | xargs -I{} dotnet build {}" \
+    'systemd-run --user --unit x dotnet build' \
+    'env -i PATH=/usr/bin dotnet test'; do
+    bash_hook "$G" "$c"
+    [ "$(decision)" = deny ] || { echo "not denied: $c" >&2; false; }
+  done
+}
+
 @test "a heavy command run by its path is still heavy" {
   with_policy "{\"controllerHosts\": [\"$(hostname -s)\"]}"
   for c in \
     '/usr/bin/dotnet build' \
     './landis-ii-8.cmd s.txt' \
     '/usr/local/bin/quarto render a.qmd'; do
+    bash_hook "$G" "$c"
+    [ "$(decision)" = deny ] || { echo "not denied: $c" >&2; false; }
+  done
+}
+
+@test "a heavy command that opens a bash -c or sh -c string is still heavy" {
+  with_policy "{\"controllerHosts\": [\"$(hostname -s)\"]}"
+  for c in \
+    'bash -c "dotnet build"' \
+    "bash -lc 'quarto render a.qmd'" \
+    "sh -c 'R CMD check .'" \
+    "/bin/bash -c 'docker run img'" \
+    'bash -euo pipefail -c "dotnet test"' \
+    'nohup bash -c "dotnet publish" &' \
+    'cd x; bash -c "dotnet build"' \
+    'bash -c "time dotnet build"'; do
+    bash_hook "$G" "$c"
+    [ "$(decision)" = deny ] || { echo "not denied: $c" >&2; false; }
+  done
+}
+
+@test "after an assignment with a quoted value, heavy commands are still heavy" {
+  with_policy "{\"controllerHosts\": [\"$(hostname -s)\"]}"
+  for c in \
+    'FOO="a b" dotnet build' \
+    "X='a b' quarto render a.qmd" \
+    'env OPTS="-x -y" dotnet test' \
+    'A=1 B="two words" R CMD check .'; do
     bash_hook "$G" "$c"
     [ "$(decision)" = deny ] || { echo "not denied: $c" >&2; false; }
   done
@@ -233,7 +295,13 @@ setup() {
     'git commit -m "run dotnet test in CI"' \
     'grep -rn Landis.Console src/' \
     'ls /opt/landis-ii-8' \
-    'gh pr create --body "... quarto render ..."'; do
+    'gh pr create --body "... quarto render ..."' \
+    "git commit -m \"bash -c 'dotnet build'\"" \
+    "echo \"sh -c 'quarto render a.qmd'\"" \
+    "grep -rn 'X=\"a b\" dotnet build' docs/" \
+    'git commit -m "timeout 600 dotnet build"' \
+    'echo "sudo msbuild x.sln"' \
+    'man timeout'; do
     bash_hook "$G" "$c"
     [ "$(decision)" = none ] || { echo "denied: $c" >&2; false; }
   done

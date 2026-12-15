@@ -33,7 +33,7 @@ values come from the user.
 | Key | Effect when set |
 | --- | --- |
 | `publishRequiresApproval: true` | forces a permission prompt for `git push`, `gh` writes (pr, issue, release, repo changes, `workflow run`), `gh api` writes including the implicit POST of `-f`/`-F`/`--input` without a method, `gh extension install`, and MCP tools whose names say they write or run code |
-| `controllerHosts` | denies heavy commands when `hostname -s` equals one of these, unless the command is an `ssh` dispatch or runs under `systemd-run --user --scope` with `MemoryMax=` |
+| `controllerHosts` | denies heavy commands when `hostname -s` equals one of these, unless the command is an `ssh` dispatch or runs under `systemd-run --user` with `MemoryMax=` (a scope or a unit) |
 | `heavyCommands` | regular expressions that replace the built-in list of what counts as heavy on a controller; the default list covers .NET builds and tests, `Landis.Console`, `landis-ii-N` runs, apptainer and singularity, docker runs, renders and large data reads |
 | `hostPatterns` | asks before a machine name reaches a commit message, a PR or issue body, release notes, the staged diff, or a tracked file |
 | `forbiddenTerms` | asks before another client's or a reference project's name reaches any of those places |
