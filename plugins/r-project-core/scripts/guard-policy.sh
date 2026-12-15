@@ -102,8 +102,8 @@ if [ "${#controllers[@]}" -gt 0 ]; then
   for c in "${controllers[@]}"; do
     [ "$host" != "$c" ] && continue
     grep -Eq '^ *ssh ' <<<"$n" && break
-    ## a memory-capped scope is the sanctioned way to run something here
-    grep -Eq 'systemd-run +--user +--scope[^;|&]*MemoryMax=' <<<"$n" && break
+    ## a memory-capped scope (or unit) is the sanctioned way to run something here
+    grep -Eq 'systemd-run +--user[^;|&]*MemoryMax=' <<<"$n" && break
     ## The policy's heavyCommands replace the defaults and match anywhere in the
     ## command, as written. Defaults: pipelines, renders, package tests and checks,
     ## source builds, .NET builds, LANDIS-II runs (dotnet, the console, landis-ii-N,
@@ -112,9 +112,11 @@ if [ "${#controllers[@]}" -gt 0 ]; then
     ## commit message, a PR body, a grep pattern or a path that names one is not
     ## heavy. Command position, built from the parts below: the start, or after
     ## ; & | or (; then an optional shell keyword (do, then, else); then any number
-    ## of the prefixes time, nice [-n N], nohup, env, and VAR=val assignments (the
-    ## value may be quoted, spaces and all); then the same again after any number
-    ## of shells given a command string (bash -c "...", sh -lc '...').
+    ## of the prefixes time, nice [-n N], nohup, env, timeout [options] N, sudo,
+    ## xargs and systemd-run (each with options; a memory-capped systemd-run is
+    ## allowed above), and VAR=val assignments (the value may be quoted, spaces and
+    ## all); then the same again after any number of shells given a command string
+    ## (bash -c "...", sh -lc '...').
     heavy="$(policy_list '.heavyCommands' | paste -sd'|' -)"
     if [ -z "$heavy" ]; then
       ## an optional directory before the command word (/usr/bin/dotnet); the console
@@ -123,12 +125,15 @@ if [ "${#controllers[@]}" -gt 0 ]; then
       start='(^|[;&|(]) *'
       keyword='((do|then|else) +)?'
       assign="[A-Za-z_][A-Za-z0-9_]*=(\"[^\"]*\"|'[^']*'|[^ ;&|()\"'])*"
-      prefix="((time|nice( +-n +-?[0-9]+)?|nohup|env|$assign) +)*"
+      ## options, each with an optional argument (-u bob, --unit x, -k 5)
+      opts="( +-[^ ;&|()]+( +[^- ;&|()][^ ;&|()]*)?)*"
+      wrap="env$opts|timeout$opts +[0-9.]+[smhd]?|sudo$opts|xargs$opts|systemd-run$opts"
+      prefix="((time|nice( +-n +-?[0-9]+)?|nohup|$wrap|$assign) +)*"
       ## options before -c, including -o <name> (bash -euo pipefail -c)
       shell_c="${path}(bash|sh|dash|zsh|ksh) +(-[A-Za-z]*o +[a-z]+ +|-[A-Za-z]+ +|--[a-z-]+ +)*-[A-Za-z]*c[A-Za-z]* +[\"']? *"
       at="$start$keyword$prefix($shell_c$keyword$prefix)*"
       r_calls='tar_make\(|quarto_render|rmarkdown::render|devtools::(check|test|install|build)|testthat::test_|rcmdcheck::|renv::(install|restore|rebuild)|pak::|DEoptim|simInitAndSpades|spades\(|sf::st_read|st_read\(|fread\(|rasterize\(|download\.file'
-      commands="${path}quarto +render|${path}R +CMD +(check|build|INSTALL)|${path}docker +run|${path}dotnet +(build|test|publish)|${path}dotnet +[^;&|]*Landis\.Console|[^ ;&|()]*Landis\.Console|[^ ;&|()]*landis-ii-[0-9]+(\.cmd)?[\"']?([ ;&|)]|$)|${path}(apptainer|singularity) +(run|exec)"
+      commands="${path}quarto +render|${path}R +CMD +(check|build|INSTALL)|${path}docker +run|${path}dotnet +(build|test|publish|run|restore|msbuild)([ ;&|)\"']|$)|${path}msbuild(\.exe)?([ ;&|)\"']|$)|${path}dotnet +[^;&|]*Landis\.Console|[^ ;&|()]*Landis\.Console|[^ ;&|()]*landis-ii-[0-9]+(\.cmd)?[\"']?([ ;&|)]|$)|${path}(apptainer|singularity) +(run|exec|build)"
       heavy="$r_calls|$at($commands)"
     fi
     if grep -Eq "$heavy" <<<"$n"; then
