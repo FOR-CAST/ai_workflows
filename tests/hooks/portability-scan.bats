@@ -173,6 +173,19 @@ XML
     'src/Extra.csproj:11: build-writes-install-dir: Copy uses a machine path: DestinationFolder="D:\landis\extensions" />'
 }
 
+@test "build-writes-install-dir: a PostBuildEvent with a machine path" {
+  cat >"$R/src/Extra.csproj" <<'XML'
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PostBuildEvent>xcopy /y "$(TargetPath)" "C:\Program Files\LANDIS-II-v8\extensions"</PostBuildEvent>
+  </PropertyGroup>
+</Project>
+XML
+  commit
+  run "$SCAN" "$R"
+  expect 'src/Extra.csproj:3: build-writes-install-dir: PostBuildEvent uses a machine path: <PostBuildEvent>xcopy /y "$(TargetPath)" "C:\Program Files\LANDIS-II-v8\extensions"</PostBuildEvent>'
+}
+
 @test "committed-dll: a tracked DLL outside deploy/" {
   touch "$R/src/lib/Landis.Library.Parameters-v2.dll" "$R/deploy/installer/Bundled.dll"
   commit -f
@@ -212,6 +225,17 @@ XML
   done
 }
 
+@test "download-script-swallows-errors: exit -1 is a stop; exit 0 and a throw in a comment are not" {
+  edit "$PS1" 's/^    exit 1$/    exit -1/'
+  run "$SCAN" "$R"
+  [ -z "$output" ] || { echo "exit -1: $output"; return 1; }
+  for stop in 'exit 0' '"carrying on" # throw'; do
+    edit "$PS1" "s/^    (exit .*|\"carrying on\".*)\$/    $stop/"
+    run "$SCAN" "$R"
+    expect 'src/lib/support_libs_download.ps1:10: download-script-swallows-errors: catches errors but never exits non-zero or rethrows, so a failed download exits 0'
+  done
+}
+
 @test "path-concat: a path built with \"\\\\\" in C#" {
   cat >"$R/src/Paths.cs" <<'CS'
 namespace Landis.Extension.MagicHarvest
@@ -228,6 +252,31 @@ CS
   expect \
     'src/Paths.cs:5: path-concat: path built with "\\"; use Path.Combine: public static string Log(string dir) { return dir + "\\" + "log.csv"; }' \
     'src/Paths.cs:6: path-concat: path built with "\\"; use Path.Combine: public static string Root(string name) { return "\\" +name; }'
+}
+
+@test "path-concat: a string that starts or ends with a backslash, a backslash char, and verbatim strings" {
+  cat >"$R/src/Paths.cs" <<'CS'
+namespace Landis.Extension.MagicHarvest
+{
+    public static class Paths
+    {
+        public static string A(string dir) { return dir + "\\log.csv"; }
+        public static string B(string dir) { return "out\\" + dir; }
+        public static string C(string dir) { return dir + '\\' + "x"; }
+        public static string D(string dir) { return @"out\" + dir; }
+        public static string E(string dir) { return dir + @"\log.csv"; }
+        public static string F(string s) { return s + "\n" + "\t"; }
+    }
+}
+CS
+  commit
+  run "$SCAN" "$R"
+  expect \
+    'src/Paths.cs:5: path-concat: path built with "\\"; use Path.Combine: public static string A(string dir) { return dir + "\\log.csv"; }' \
+    'src/Paths.cs:6: path-concat: path built with "\\"; use Path.Combine: public static string B(string dir) { return "out\\" + dir; }' \
+    "src/Paths.cs:7: path-concat: path built with \"\\\\\"; use Path.Combine: public static string C(string dir) { return dir + '\\\\' + \"x\"; }" \
+    'src/Paths.cs:8: path-concat: path built with "\\"; use Path.Combine: public static string D(string dir) { return @"out\" + dir; }' \
+    'src/Paths.cs:9: path-concat: path built with "\\"; use Path.Combine: public static string E(string dir) { return dir + @"\log.csv"; }'
 }
 
 @test "shell-crlf: a tracked shell script with CRLF line endings" {
@@ -275,12 +324,27 @@ CS
   expect 'src/lib/support_libs_download.ps1:3: installer-missing-dll: Landis.Library.UniversalCohorts-v2.dll is downloaded but in no installer Source: line (fine if the LANDIS-II core installer ships it)'
 }
 
+@test "installer-missing-dll: a Source: wildcard that covers the downloaded DLLs ships them" {
+  edit "$ISS" '/(UniversalCohorts|Parameters)-v2\.dll/d'
+  printf 'Source: {#BuildDir}\\Landis.Library.*-v2.dll; DestDir: {#ExtDir}\n' >>"$ISS"
+  run "$SCAN" "$R"
+  [ "$status" -eq 0 ]
+  [ -z "$output" ] || { echo "$output"; return 1; }
+  # a wildcard that covers neither leaves both missing
+  edit "$ISS" 's/Landis\.Library\.\*-v2\.dll/Landis.Library.Other*.dll/'
+  run "$SCAN" "$R"
+  expect \
+    'src/lib/support_libs_download.ps1:3: installer-missing-dll: Landis.Library.UniversalCohorts-v2.dll is downloaded but in no installer Source: line (fine if the LANDIS-II core installer ships it)' \
+    'src/lib/support_libs_download.ps1:4: installer-missing-dll: Landis.Library.Parameters-v2.dll is downloaded but in no installer Source: line (fine if the LANDIS-II core installer ships it)'
+}
+
 @test "deploy/past-releases/ is not scanned" {
   mkdir -p "$R/deploy/past-releases"
   printf '#define AppVersion "0.9"\n#define BuildDir "..\\bin\\Debug"\n' >"$R/deploy/past-releases/Old.iss"
   printf 'echo old\r\n' >"$R/deploy/past-releases/old.sh"
+  printf '<Project>\n  <PropertyGroup>\n    <OutputPath>C:\\Program Files\\LANDIS-II-v8\\extensions</OutputPath>\n  </PropertyGroup>\n</Project>\n' >"$R/deploy/past-releases/Old.csproj"
   touch "$R/deploy/past-releases/Old.dll"
-  commit
+  commit -f
   run "$SCAN" "$R"
   [ -z "$output" ]
 }
@@ -413,6 +477,12 @@ CS
   cd "$R/deploy/installer"
   run "$SCAN"
   expect 'src/lib/x.dll:1: committed-dll: DLL is committed; download or restore it at build time instead'
+}
+
+@test "a scan that cannot list the repo's files exits 2, not 0" {
+  printf 'not an index' >"$R/.git/index"
+  run "$SCAN" "$R"
+  [ "$status" -eq 2 ]
 }
 
 @test "usage errors exit 2" {

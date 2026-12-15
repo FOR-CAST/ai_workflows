@@ -27,8 +27,8 @@ the exit status is 0.
 #   --max N   print N lines at most, then "... and K more".
 #
 # Prints "<path>:<line>: <kind>: <message>" per finding, sorted; with --base and
-# no --github, each line starts "new: " or "existing: ". Exit 2 on a usage error
-# or an unknown REF.
+# no --github, each line starts "new: " or "existing: ". Exit 2 on a usage error,
+# an unknown REF, or when git cannot list the repo's files.
 #
 # Reads git-tracked files only, not deploy/past-releases/, and strips CRs and
 # byte-order marks before matching. Needs only bash 3.2+, git and POSIX tools, so
@@ -75,17 +75,22 @@ RE_EVENT='<(PostBuildEvent|PreBuildEvent)>'
 RE_TASK_END='/>|</(Exec|Copy|PostBuildEvent|PreBuildEvent)>'
 RE_DLL_LIT="[\"'][^\"']*\\.dll[\"']"
 RE_CATCH='(^|[^[:alnum:]_])catch([^[:alnum:]_]|$)'
-RE_STOP='(^|[^[:alnum:]_])(exit[[:space:]]+([1-9]|\$)|throw([^[:alnum:]_]|$))'
+RE_STOP='(^|[^[:alnum:]_])(exit[[:space:]]+(-?[1-9]|\$)|throw([^[:alnum:]_]|$))'
 RE_FEED='<add[^>]*landis-ii-v[0-9]+'
 RE_BUILDDIR='^[[:space:]]*#define[[:space:]]+BuildDir([[:space:]]|$)'
 RE_SOURCE='^[[:space:]]*[Ss]ource:'
+RE_GLOB='[*?].*\.[Dd][Ll][Ll]$'
 RE_DEBUG='[\/][Dd]ebug([\/"]|$)'
 RE_SHIP_ALL='\{#BuildDir\}[\/]\*(\.dll)?[[:space:]]*;'
 RE_APPVER='^[[:space:]]*#define[[:space:]]+AppVersion[[:space:]]+"([^"]*)"'
 RE_TXT_ASM='^[[:space:]]*Assembly[[:space:]]+"?([^"[:space:]]+)'
 RE_TXT_VER='^[[:space:]]*Version[[:space:]]+"?([^"[:space:]]+)'
 RE_ZERO='^(.+)\.0+$'
-RE_CONCAT='\+[[:space:]]*"\\\\"|"\\\\"[[:space:]]*\+'
+## "+" next to a string that starts or ends with a backslash ("\\x", @"x\") or
+## the char '\\'; not "\n" and the like
+Q="'"
+# shellcheck disable=SC1003 # Q puts the quotes of '\\' into the pattern
+RE_CONCAT='\+[[:space:]]*("\\\\|@"\\|'$Q'\\\\'$Q')|(\\\\"|@"[^"]*\\"|'$Q'\\\\'$Q')[[:space:]]*\+'
 
 # text FILE: FILE without CRs or a leading byte-order mark
 text() {
@@ -168,20 +173,35 @@ vadd() {
   esac
 }
 
+# globbed NAME: NAME matches a wildcard Source: file name, ignoring case
+globbed() {
+  local g r=1
+  shopt -s nocasematch
+  for g in ${globs[@]+"${globs[@]}"}; do
+    # shellcheck disable=SC2254 # the installer's wildcard, as a pattern
+    case $1 in $g) r=0; break ;; esac
+  done
+  shopt -u nocasematch
+  return $r
+}
+
 # scan ROOT [checkout]: the findings, one tab-separated line each, for the files
 # git lists (from GIT_INDEX_FILE, when set) with their contents under ROOT. With
 # "checkout" (--base only), first check the files the scan reads out of that index
 # into ROOT, which must be the mktemp tree.
 scan() {
   local root=$1 checkout=${2:-} f d b n line t k a al v vl hp asm got ver av fv pkg pg target task
-  local feed='' ship=''
+  local feed='' ship='' listed=''
   local src=$NL body names lit
   csproj=() ps1=() cs=() sh=() dll=() iss=() txt=() nuget=()
   dl=() dl_dir=() dl_names=() dn_name=() dn_file=() dn_line=()
   cp_file=() cp_asm=() cp_ver=() cp_av=() cp_fv=() iss_file=() iss_ver=() iss_body=()
+  globs=()
 
+  ## the empty name after the list says git listed it all
   while IFS= read -r -d '' f; do
     case $f in
+      '') listed=1 ;;
       deploy/past-releases/*) ;;
       *.[Cc][Ss][Pp][Rr][Oo][Jj]) csproj+=("$f") ;;
       *.[Pp][Ss]1) ps1+=("$f") ;;
@@ -193,7 +213,8 @@ scan() {
       deploy/installer/*.[Tt][Xx][Tt]) txt+=("$f") ;;
       [Nn][Uu][Gg][Ee][Tt].[Cc][Oo][Nn][Ff][Ii][Gg] | */[Nn][Uu][Gg][Ee][Tt].[Cc][Oo][Nn][Ff][Ii][Gg]) nuget+=("$f") ;;
     esac
-  done < <(git -C "$REPO" ls-files -z)
+  done < <(git -C "$REPO" ls-files -z && printf '\0')
+  [ -n "$listed" ] || return 2
 
   if [ -n "$checkout" ]; then
     { [ -n "$tmp" ] && [ "$root" = "$tmp/tree" ]; } || return 2
@@ -213,7 +234,7 @@ scan() {
   ## download scripts: a tracked .ps1 that calls Invoke-WebRequest
   for f in ${ps1[@]+"${ps1[@]}"}; do
     [ -f "$root/$f" ] || continue
-    body=$(text "$root/$f" | sed -E 's/^[[:space:]]*#.*//')
+    body=$(text "$root/$f" | sed -E 's/(^|[[:space:]])#.*//')
     grep -qi 'Invoke-WebRequest' <<<"$body" || continue
     k=${#dl[@]}
     dl[k]=$f
@@ -298,6 +319,11 @@ scan() {
       if [[ $line =~ $RE_SOURCE ]]; then
         src=$src$line$NL
         [[ $line =~ $RE_SHIP_ALL ]] && ship=1
+        ## a wildcard file name (Landis.Library.*.dll)
+        t=${line#*:} t=${t%%;*}
+        trim t "$t"
+        t=${t#\"} t=${t%\"} t=${t##*[\\/]}
+        [[ $t =~ $RE_GLOB ]] && globs+=("$t")
       elif ! [[ $line =~ $RE_BUILDDIR ]]; then
         continue
       fi
@@ -312,7 +338,7 @@ scan() {
   if [ ${#iss[@]} -gt 0 ] && [ -z "$ship" ]; then
     k=0
     while [ "$k" -lt "${#dn_name[@]}" ]; do
-      grep -qiF -- "${dn_name[k]}" <<<"$src" ||
+      grep -qiF -- "${dn_name[k]}" <<<"$src" || globbed "${dn_name[k]}" ||
         emit "${dn_file[k]}" "${dn_line[k]}" installer-missing-dll \
           "${dn_name[k]} is downloaded but in no installer Source: line (fine if the LANDIS-II core installer ships it)"
       k=$((k + 1))
@@ -426,6 +452,7 @@ if [ -n "$base" ]; then
   done <"$tmp/base"
 fi
 
+found=$(set -o pipefail; sorted "$REPO") || exit 2
 out=() new=0 ep='' em='' # ep, em: set by gh_escape
 while IFS="$TAB" read -r p l k m; do
   [ -n "$p" ] || continue
@@ -442,7 +469,7 @@ while IFS="$TAB" read -r p l k m; do
   else
     out+=("$p:$l: $k: $m")
   fi
-done <<<"$(sorted "$REPO")"
+done <<<"$found"
 
 for i in ${out[@]+"${!out[@]}"}; do
   if [ -n "$max" ] && [ "$i" -ge "$max" ]; then
