@@ -6,13 +6,15 @@ cd "$(git rev-parse --show-toplevel)" || exit 1
 
 ## Several checks run in piped while-loops (subshells), so count errors in a file.
 errlog="$(mktemp)"
-trap 'rm -f "$errlog"' EXIT
+sync_err="$(mktemp)"
+trap 'rm -f "$errlog" "$sync_err"' EXIT
+# err <file> <message> [<line>]
 err() {
   echo x >>"$errlog"
   if [ "${GITHUB_ACTIONS:-}" = "true" ]; then
-    printf '::error file=%s::%s\n' "$1" "$2"
+    printf '::error file=%s%s::%s\n' "$1" "${3:+,line=$3}" "$2"
   else
-    printf 'ERROR %s: %s\n' "$1" "$2"
+    printf 'ERROR %s%s: %s\n' "$1" "${3:+:$3}" "$2"
   fi
 }
 
@@ -75,7 +77,6 @@ for hj in plugins/*/hooks/hooks.json; do
 done
 
 ## ------------------------------------------------------- synced copies --
-sync_err="$(mktemp)"
 sync_rc=0
 sync_out="$(.github/scripts/sync-shared-hooks.sh --check 2>"$sync_err")" || sync_rc=$?
 if [ "$sync_rc" -ge 2 ] || { [ "$sync_rc" -eq 1 ] && [ -z "$sync_out" ]; }; then
@@ -85,7 +86,6 @@ else
     [ -n "$f" ] && err "$f" "differs from its source (run .github/scripts/sync-shared-hooks.sh)"
   done <<<"$sync_out"
 fi
-rm -f "$sync_err"
 
 ## ------------------------------------------------------ skills and agents --
 for f in plugins/*/skills/*/SKILL.md; do
@@ -119,7 +119,7 @@ while IFS= read -r f; do
     plugins/r-project-core/scripts/_policy.sh | plugins/landis-ii-dev/scripts/_policy.sh) continue ;;
   esac
   grep -n "$old_prefix" "$f" | while IFS=: read -r ln _; do
-    err "$f:$ln" "uses the old $old_prefix override prefix; use AI_WORKFLOWS_"
+    err "$f" "uses the old $old_prefix override prefix; use AI_WORKFLOWS_" "$ln"
   done
 done <<<"$files"
 

@@ -7,8 +7,7 @@
 load helpers
 
 scripts() {
-  ls "$CORE"/*.sh "$PKGDEV"/*.sh "$LANDIS"/*.sh \
-    "$REPO_ROOT/.github/scripts/sync-shared-hooks.sh" "$REPO_ROOT/.github/scripts/check-consistency.sh"
+  ls "$CORE"/*.sh "$PKGDEV"/*.sh "$LANDIS"/*.sh "$REPO_ROOT"/.github/scripts/*.sh
 }
 
 # code_lint <ERE>: fail listing every non-comment line that matches.

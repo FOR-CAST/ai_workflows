@@ -34,8 +34,8 @@ Tools: `claude`, `jq`, [bats-core](https://github.com/bats-core/bats-core),
    - `\b`, `\s` and `\w` in `grep -E` (use `$B` and POSIX classes)
    - `sed -i`, and `$USER` without a fallback
 
-   `tests/hooks/portability.bats` checks for these. It covers the landis-ii-dev
-   scripts as well as r-project-core's.
+   `tests/hooks/portability.bats` checks for these. It covers every plugin's
+   scripts and the CI scripts in `.github/scripts/`.
 4. Fail open. On bad input or a missing tool, exit 0 and print nothing.
 5. If the script is one of the files listed under "The sync rule" in
    [hooks.md](hooks.md#the-sync-rule), edit r-project-core's copy and run
