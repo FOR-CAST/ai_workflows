@@ -27,6 +27,30 @@ setup() {
   [[ "$output" == *guard-mcp.sh* ]]
 }
 
+@test "sync --check changes nothing; a plain run restores a changed copy and a lost exec bit" {
+  copy_plugins
+  root="$BATS_TEST_TMPDIR/root"
+  c="$root/plugins/landis-ii-dev/scripts/guard-mcp.sh"
+  x="$root/plugins/landis-ii-dev/scripts/guard-staging.sh"
+  printf '#\n' >>"$c"
+  chmod a-x "$x"
+  cp "$c" "$BATS_TEST_TMPDIR/changed"
+  run "$SYNC" --check --root "$root"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *plugins/landis-ii-dev/scripts/guard-mcp.sh* ]]
+  [[ "$output" == *plugins/landis-ii-dev/scripts/guard-staging.sh* ]]
+  cmp "$c" "$BATS_TEST_TMPDIR/changed"
+  [ ! -x "$x" ]
+  run "$SYNC" --root "$root"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"synced plugins/landis-ii-dev/scripts/guard-mcp.sh"* ]]
+  cmp "$c" "$REPO_ROOT/plugins/r-project-core/scripts/guard-mcp.sh"
+  [ -x "$x" ]
+  run "$SYNC" --check --root "$root"
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+}
+
 @test "sync --check exits 2 and names a missing source file" {
   mkdir -p "$BATS_TEST_TMPDIR/root/plugins"
   cp -a "$REPO_ROOT/plugins/." "$BATS_TEST_TMPDIR/root/plugins/"
@@ -89,6 +113,8 @@ copy_plugins() {
   run "$SYNC" --check --root "$BATS_TEST_TMPDIR/root"
   [ "$status" -eq 1 ]
   [ "$output" = "$REF" ]
+  ## --check left the changed byte in place
+  [ "$(cmp -l "$r" "$REPO_ROOT/$REF" | wc -l)" -eq 1 ]
 }
 
 @test "sync --check exits 2 when a block's end marker is missing" {

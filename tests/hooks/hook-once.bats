@@ -71,11 +71,58 @@ backdate() {
   [ "$(decision)" = deny ]
 }
 
-@test "a payload without ids always acts" {
+@test "a payload without ids always acts, and makes no lock" {
   bash_hook "$G" 'git add -A'
   [ "$(decision)" = deny ]
   bash_hook "$G" 'git add -A'
   [ "$(decision)" = deny ]
+  [ ! -e "$LOCKS" ]
+}
+
+@test "a payload with a session_id but no tool_use_id always acts, and makes no lock" {
+  p='{"session_id":"s1","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"git add -A"}}'
+  hook "$G" "$p"
+  [ "$(decision)" = deny ]
+  hook "$G" "$p"
+  [ "$(decision)" = deny ]
+  [ ! -e "$LOCKS" ]
+}
+
+@test "the same tool_use_id in two sessions acts in both" {
+  hook "$G" "$(id_payload s1 t1 'git add -A')"
+  [ "$(decision)" = deny ]
+  hook "$G" "$(id_payload s2 t1 'git add -A')"
+  [ "$(decision)" = deny ]
+}
+
+@test "without jq, or with a payload that is not JSON, hook_once acts and makes no lock" {
+  S="$BATS_TEST_TMPDIR/once.sh"
+  printf '#!/usr/bin/env bash\n. "%s/_policy.sh"\nif hook_once "$1" k; then echo act; else echo skip; fi\n' "$CORE" >"$S"
+  p="$(id_payload s1 t1 'git add -A')"
+  ## with jq and JSON, a second call stands down
+  run bash "$S" "$p"
+  [ "$output" = act ]
+  run bash "$S" "$p"
+  [ "$output" = skip ]
+  rm -rf "$LOCKS"
+  nojq="$(path_without jq)"
+  for i in 1 2; do
+    run env PATH="$nojq" bash "$S" "$p"
+    [ "$output" = act ] || { echo "no jq, call $i: $output"; return 1; }
+    run bash "$S" "{not json $i"
+    [ "$output" = act ] || { echo "not JSON, call $i: $output"; return 1; }
+  done
+  [ ! -e "$LOCKS" ]
+}
+
+@test "a session's locks older than a day are pruned; newer ones stay" {
+  mkdir -p "$LOCKS/old/t0-x" "$LOCKS/recent/t0-x"
+  backdate "$LOCKS/old" $((2 * 86400))
+  backdate "$LOCKS/recent" 3600
+  hook "$G" "$(id_payload s1 t1 'git add -A')"
+  [ "$(decision)" = deny ]
+  [ ! -e "$LOCKS/old" ]
+  [ -d "$LOCKS/recent/t0-x" ]
 }
 
 @test "session-start shared lines print once per session and source" {

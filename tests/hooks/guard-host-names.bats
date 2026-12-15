@@ -284,6 +284,17 @@ stage() {
   [ "$(decision)" = ask ]
 }
 
+@test "the reason names the policy file that was read, or both names when there is none" {
+  with_landis_policy '{"hostPatterns": ["nodeone"]}'
+  bash_hook "$(GUARD)" 'git commit -m "on nodeone"'
+  [ "$(decision)" = ask ]
+  [[ "$(reason)" == *"Names come from .claude/landis-ii-policy.json (hostPatterns, forbiddenTerms, privateTerms)."* ]]
+  rm "$CLAUDE_PROJECT_DIR/.claude/landis-ii-policy.json"
+  AI_WORKFLOWS_HOST_PATTERNS=nodeone bash_hook "$(GUARD)" 'git commit -m "on nodeone"'
+  [ "$(decision)" = ask ]
+  [[ "$(reason)" == *"Machine names come from AI_WORKFLOWS_HOST_PATTERNS; other names from the project's policy file (.claude/r-project-policy.json or .claude/landis-ii-policy.json) (forbiddenTerms, privateTerms)."* ]]
+}
+
 ## ------------------------------------------- forbiddenTerms, privateTerms --
 ## forbiddenTerms ask everywhere, like hostPatterns. privateTerms are this
 ## project's own names: fine in its repo, asked about only where text would reach
