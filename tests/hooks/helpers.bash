@@ -190,3 +190,16 @@ CS
   git -C "$d" add .
   git -C "$d" commit -q -m "Clean LANDIS-II extension"
 }
+
+# path_without <tool>: a PATH holding every command on the current PATH but <tool>.
+path_without() {
+  local bin="$BATS_TEST_TMPDIR/path-without-$1" d f
+  mkdir -p "$bin"
+  local IFS=:
+  for d in $PATH; do
+    for f in "$d"/*; do
+      [ -x "$f" ] && [ "${f##*/}" != "$1" ] && [ ! -e "$bin/${f##*/}" ] && ln -s "$f" "$bin/${f##*/}"
+    done
+  done
+  echo "$bin"
+}

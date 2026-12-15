@@ -274,12 +274,26 @@ landis_repo() {
   return 1
 }
 
-# session_shared_lines: the SessionStart lines every plugin that ships a session
-# script would otherwise print twice: host, jq warning, renamed variables, role,
-# policy status. The project-policy skill it names depends on the repo, not on which
-# plugin's copy runs, so every copy prints the same line.
+# plugin_enabled KEY: the last of the three settings files that sets KEY decides.
+plugin_enabled() {
+  local f v r=""
+  for f in "${HOME:+$HOME/.claude/settings.json}" \
+    "${CLAUDE_PROJECT_DIR:-$PWD}/.claude/settings.json" \
+    "${CLAUDE_PROJECT_DIR:-$PWD}/.claude/settings.local.json"; do
+    [ -f "$f" ] || continue
+    v="$(jq -r --arg k "$1" 'if (.enabledPlugins | type) == "object" and (.enabledPlugins | has($k)) then (.enabledPlugins[$k] | tostring) else empty end' "$f" 2>/dev/null)" || v=""
+    [ -n "$v" ] && r="$v"
+  done
+  [ "$r" = true ]
+}
+
+# session_shared_lines [PLUGIN]: the SessionStart lines every plugin that ships a
+# session script would otherwise print twice: host, jq warning, renamed variables,
+# role, policy status. The project-policy skill it names depends on the repo, not on
+# which plugin's copy runs, so every copy prints the same line. PLUGIN is the caller,
+# when it is the plugin that skill comes with.
 session_shared_lines() {
-  local host root pf role c old skill ign
+  local self="${1:-}" host root pf role c old skill note ign
   root="$(repo_root)"
   host="$(hostname -s 2>/dev/null || echo unknown)"
 
@@ -298,7 +312,7 @@ session_shared_lines() {
   # r-project-core 0.7.0 renamed these overrides. The old names are not read, so an
   # override still set under one would stop working with no sign; name it.
   for old in FORCAST_HOST_PATTERNS FORCAST_LONGRUN_PATTERNS FORCAST_ASCII_EXT; do
-    if [ -n "${!old+x}" ]; then
+    if [ -n "${!old:-}" ]; then
       echo "WARNING: $old is set but no longer read; set AI_WORKFLOWS_${old#FORCAST_} instead."
     fi
   done
@@ -327,10 +341,16 @@ session_shared_lines() {
   else
     # A LANDIS-II clone is upstream's repo: landis-ii-dev's skill keeps the file out
     # of git through .git/info/exclude, where r-project-core's would edit .gitignore.
-    skill=r-project-core:project-policy
-    landis_repo "$root" && skill=landis-ii-dev:project-policy
+    skill=r-project-core:project-policy note=""
+    if landis_repo "$root"; then
+      skill=landis-ii-dev:project-policy
+      if [ "$self" != landis-ii-dev ] && ! plugin_enabled 'landis-ii-dev@ai-workflows' &&
+        ! plugin_enabled 'r-bundle-landis@ai-workflows'; then
+        note=" It comes with the landis-ii-dev plugin, which is not enabled here."
+      fi
+    fi
     echo
     echo "No policy file (.claude/r-project-policy.json or .claude/landis-ii-policy.json) found -- policy-driven guards are inactive."
-    echo "Run /$skill to create one."
+    echo "Run /$skill to create one.$note"
   fi
 }
