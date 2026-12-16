@@ -74,7 +74,7 @@ the churn. (Watch for packages carrying *both* fields, with the old one stale.)
 Run `devtools::document()` before committing, and stage the regenerated `man/` and
 `NAMESPACE` with the code change that caused them. A commit whose roxygen and `.Rd`
 files disagree is a broken intermediate state. Roughly twenty standalone catch-up
-commits across these repos (`redoc`, `rebuild documentation`, `with prev`) exist
+commits (`redoc`, `rebuild documentation`, `with prev`) exist
 because the documentation was left behind. A `Stop` hook in this plugin warns when
 roxygen lines this session changed in a package's `R/`, with Edit or Write, are
 not yet in `man/` and `NAMESPACE`. It does not see edits made through Bash (`sed`,

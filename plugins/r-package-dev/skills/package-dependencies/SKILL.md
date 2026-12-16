@@ -10,7 +10,7 @@ paths:
 
 # Declaring what you use
 
-This is the most frequent failure class in the corpus by a wide margin. It is
+This is the most frequent failure class by a wide margin. It is
 cheap to prevent and always caught late -- by `R CMD check` on CI, or by a user.
 
 ## The rule
@@ -43,7 +43,7 @@ git diff -U0 -- R/ | grep '^+' | grep -nE '\b(setNames|head|tail|packageVersion|
 
 ## `pkg::` or `@importFrom`? Detect the package's strategy
 
-Both are defensible and the corpus contains both:
+Both are defensible, and both are in use:
 
 - Some packages have **zero `@importFrom` and an empty NAMESPACE import section** --
   everything is `pkg::`-qualified.
@@ -75,7 +75,7 @@ hand-curated vector on every run.
 ## Reaching a non-exported helper
 
 `pkg:::internal()` is an `R CMD check` NOTE and a CRAN blocker. The sanctioned
-pattern, from a package in this corpus:
+pattern:
 
 ```r
 #' non-exported objects and functions from other packages

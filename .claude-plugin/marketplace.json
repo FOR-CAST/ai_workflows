@@ -75,7 +75,7 @@
     {
       "name": "r-code-review",
       "source": "./plugins/r-code-review",
-      "description": "Read-only review subagents for the failure classes that research R code produces instead of errors: spatial correctness, dependency declaration, failed or suspiciously clean runs, and changes that reverse a recorded decision. A change-review skill runs them with /code-review on every finished change. Plus the measure-against-an-independent-reference method these projects use to catch bugs that no test would have caught.",
+      "description": "Read-only review subagents for the failure classes that research R code produces instead of errors: spatial correctness, dependency declaration, failed or suspiciously clean runs, and changes that reverse a recorded decision. A change-review skill runs them with /code-review on every finished change. Plus the measure-against-an-independent-reference method for catching bugs that no test would have caught.",
       "category": "research-software",
       "keywords": [
         "r",
@@ -115,7 +115,7 @@
     {
       "name": "r-package-dev",
       "source": "./plugins/r-package-dev",
-      "description": "Deltas on top of the r-lib package-development skills, not a replacement for them: the development-to-main change workflow for co-developed packages (branch and submodule checks, local tests, CI, merge, install into the project from remote main), per-package overrides the r-lib skills cannot know, the dependency-declaration failures that dominate this corpus, and hooks that catch roxygen/NAMESPACE drift and the recurring .claude R CMD check NOTE.",
+      "description": "Deltas on top of the r-lib package-development skills, not a replacement for them: the development-to-main change workflow for co-developed packages (branch and submodule checks, local tests, CI, merge, install into the project from remote main), per-package overrides the r-lib skills cannot know, the most common dependency-declaration failures, and hooks that catch roxygen/NAMESPACE drift and the recurring .claude R CMD check NOTE.",
       "category": "research-software",
       "keywords": [
         "r",

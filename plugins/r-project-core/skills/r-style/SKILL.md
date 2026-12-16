@@ -16,11 +16,11 @@ paths:
 
 | Rule | Why it is stated as absolute |
 | --- | --- |
-| **`<-` for assignment.** Never top-level `=`. | measured across the corpus: hundreds of `<-`, zero top-level `=` |
+| **`<-` for assignment.** Never top-level `=`. | measured: hundreds of `<-`, zero top-level `=` |
 | **Native pipe `\|>`.** Never `%>%`. | zero `%>%` in any `R/` directory anywhere; `magrittr` was actively removed |
 | **`##` starts a comment. `#` only prefixes commented-out code.** | the ratio runs ~250:1 in recently-written code |
 | **ASCII only** in code and rendered reports. | an undeclared glyph is a hard `pdflatex` failure; smart quotes and non-breaking spaces are invisible in review |
-| **100 columns, 2-space indent**, spaces not tabs. | every `air.toml` in the corpus agrees |
+| **100 columns, 2-space indent**, spaces not tabs. | every `air.toml` agrees |
 | **Zero bare `T` / `F`.** Write `TRUE` / `FALSE`. | already clean everywhere; keep it that way |
 
 For ASCII, use `--` for a dash, `->` for an arrow, `>=` / `<=`, `x` for times. If a
@@ -141,7 +141,7 @@ Mark structurally-complete-but-unverified work with an explicit marker:
 ```
 
 **Comments are the spec.** Dated `##` post-mortems inline in the driver scripts,
-`.Rprofile`, `_local.R` and `.gitignore` are how these projects carry institutional
+`.Rprofile`, `_local.R` and `.gitignore` are where a project carries its institutional
 memory. A refactor that drops them is a regression, not a cleanup.
 
 ## The R binary
@@ -149,6 +149,6 @@ memory. A refactor that drops them is a regression, not a cleanup.
 Where a project pins its R version, call the pinned binary explicitly --
 `Rscript-4.6.1`, not bare `Rscript`. A bare call silently uses whatever the version
 manager's default is, which is often an older R with an incomplete library. This is
-the single most-violated convention in the corpus (over a thousand bare calls), so
+the single most-violated convention (over a thousand bare calls), so
 it is worth being deliberate about. Set `rBinary` in the project policy file and
 this plugin's hook will flag bare calls for you.

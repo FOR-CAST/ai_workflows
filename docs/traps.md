@@ -12,7 +12,7 @@ after it was introduced, usually by accident.
 
 ## 1. Silent pipeline staleness -- the most repeated failure
 
-At least eight separate incidents in one project alone; the commit fixing the
+At least eight separate incidents in a single pipeline; the commit fixing the
 eighth notes the same trap had already been fixed twice before.
 
 `targets` hashes the command *expression* and the globals it can see. It does not
@@ -38,7 +38,7 @@ should have moved them.
 `targets` never checks that the names in a command resolve. A command naming a target from
 another project, or from an optional stage that is switched off, still validates and builds
 -- because the function it calls returns early on empty input and never forces the missing
-argument. Found independently in three projects; one survived for months. A static validator
+argument. Found independently three times; one survived for months. A static validator
 over every project and every configuration variant catches it, along with helpers missing
 from a partial `tar_source()` list and `pattern =` over non-targets.
 
@@ -79,7 +79,7 @@ filenames across every boundary (in a pipeline, `geotargets::tar_terra_*` or
 
 ## 4. Geometry operations that silently drop data
 
-Five separate corrective commits in one repo converge on one safe sequence:
+Five separate fixes converge on one safe sequence:
 `st_make_valid()` -> `st_set_geometry("geom")` -> `st_set_agr("constant")` ->
 *operation* -> `st_make_valid()` -> cast MULTIPOLYGON -> cast POLYGON.
 

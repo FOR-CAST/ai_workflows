@@ -2,7 +2,7 @@
 # Shared helper: locate and read the per-project policy file.
 #
 # These guardrails ship the MECHANISM; each repo declares its own POLICY, because
-# the corpus contains genuine, deliberate contradictions between projects (air
+# projects deliberately contradict each other (air
 # format is mandatory in most repos and forbidden in a few; R is pinned to
 # different versions; some projects use renv exclusively and others do not).
 # Hardcoding either side would be wrong somewhere.

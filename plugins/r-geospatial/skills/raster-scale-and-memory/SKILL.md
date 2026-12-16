@@ -143,8 +143,7 @@ is not recoverable from the code.
 
 ## Test on the quantity that can actually differ
 
-The highest-consequence spatial bug in this corpus made two outputs **numerically
-identical** for eight months, and nobody noticed because the aggregate looked
+One spatial bug made two outputs **numerically identical** for eight months, and nobody noticed because the aggregate looked
 plausible. It was found and fixed with a **synthetic concentric test case with
 exactly computable areas**:
 

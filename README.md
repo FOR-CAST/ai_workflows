@@ -109,7 +109,7 @@ meet (a SpaDES simulation run as a target is in `r-spades`).
 ## Configure per project
 
 The guard hooks ship the *mechanism*; each repo declares its own *policy* in
-`.claude/r-project-policy.json`. The projects these came from disagree about
+`.claude/r-project-policy.json`. Projects disagree about
 `air format`, R version pinning and package installation, so each repo states its own
 choice rather than the hooks hardcoding one.
 

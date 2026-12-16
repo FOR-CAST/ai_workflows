@@ -1,6 +1,6 @@
 ---
 name: verification-method
-description: The measure-first method these projects use to establish that a change is correct -- state the number you predict, measure against an independent reference, compare per-cell or on medians rather than aggregates, hold versions fixed, and record falsified hypotheses so dead ends are not retried. Use before claiming a scientific or numerical change is correct.
+description: The measure-first method for establishing that a change is correct -- state the number you predict, measure against an independent reference, compare per-cell or on medians rather than aggregates, hold versions fixed, and record falsified hypotheses so dead ends are not retried. Use before claiming a scientific or numerical change is correct.
 when_to_use: About to assert that a fix works, a parameter is better, or two outputs agree; designing a validation; comparing model output against a reference; a plausible explanation needs testing before it is acted on.
 ---
 
@@ -60,7 +60,7 @@ correcting a hazard that had been flagged and, on checking, did not exist -- kep
 
 ## Beware the plausible diagnosis
 
-The clearest cautionary tale in this corpus: a confident, coherent explanation for
+A cautionary case: a confident, coherent explanation for
 a failure led to a fix that was *"redundant and actively harmful"* -- it masked the
 real bug and made a broken fetch appear to work non-reproducibly. It was disproved
 only by reading the upstream source.

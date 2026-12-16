@@ -6,8 +6,8 @@ when_to_use: Deciding whether to Cache() something in a SpaDES module or pipelin
 
 # Caching in SpaDES
 
-Over a hundred commits across eight years touch caching in these projects. The
-chronology is worth knowing because it converged somewhere specific.
+Over a hundred commits across eight years touch caching. The chronology is worth
+knowing because it converged somewhere specific.
 
 ## Where it ended: one cache, and it is not this one
 

@@ -118,7 +118,7 @@ chore(landisutils): bump to 0.0.152 for the FPSM log-check fix
 Only a benign missing-substitution-factor message no longer fails a run.
 ```
 
-**Do not infer the style from `git log`.** Most recent commits in these repos are
+**Do not infer the style from `git log`.** Recent commits are often
 machine-written and much longer than this rule, because correcting each one was more
 tedious than letting it stand. The log is not the standard; this is.
 
@@ -153,11 +153,10 @@ and approval of each one before it is posted.
 Co-Authored-By: Claude <model> <noreply@anthropic.com>
 ```
 
-Use the actual model name, as the corpus does: `Claude Opus 5 (1M context)`,
-`Claude Opus 4.8`. Trailer discipline is currently inconsistent (some
-agent-authored commits carry none) -- always add it.
+Use the actual model name, for example `Claude Opus 5 (1M context)` or
+`Claude Opus 4.8`. Some agent-authored commits carry no trailer; always add it.
 
-Do **not** add a `Generated with Claude Code` footer; there are zero in the corpus.
+Do **not** add a `Generated with Claude Code` footer to a commit.
 
 ## 6. Repo-specific extras
 

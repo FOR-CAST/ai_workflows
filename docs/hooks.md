@@ -1,7 +1,7 @@
 # Hooks
 
 Hooks are the deterministic half of this toolkit. A `CLAUDE.md` rule is advisory --
-the model can forget it, and in these projects demonstrably did, repeatedly. A hook
+the model can forget it, and demonstrably does, repeatedly. A hook
 runs every time.
 
 All hooks here are written to **fail open**: an error inside a hook never blocks
@@ -193,7 +193,7 @@ failure gives a repeated message, never a missing one.
 
 `guard-policy.sh` reads `.claude/r-project-policy.json` (or, in a LANDIS-II repo,
 `.claude/landis-ii-policy.json`) from the repo root. **Every
-rule in it is off unless the repo opts in**, because these projects deliberately
+rule in it is off unless the repo opts in**, because projects deliberately
 disagree with each other:
 
 - `air format` is mandatory in most repos and explicitly forbidden in a few whose

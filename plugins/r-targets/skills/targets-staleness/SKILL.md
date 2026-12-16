@@ -9,9 +9,9 @@ paths:
   - "**/_local.R"
 ---
 
-# Silent staleness: the #1 trap in this corpus
+# Silent staleness: the most frequent `{targets}` trap
 
-At least **eight separate incidents** in one project alone. Every one produced a
+At least **eight separate incidents** in a single pipeline. Every one produced a
 *silently wrong run*, not an error. The commit that fixed the eighth says so
 outright:
 
@@ -49,7 +49,7 @@ When you touch a pipeline, scan for each of these:
    `cue = tar_cue(mode = "always")` **and** `deployment = "main"` on the target that
    reads it -- workers never source the definition-time config file, so the option is
    not even set there. The validator in `targets-testing-ci` checks this for every
-   target; in one project it found six real stale-configuration bugs.
+   target; one run found six real stale-configuration bugs.
 2. **A command referencing a symbol whose value came from `_local.R`.** Same fix:
    make the value itself a target so its content is hashed.
 3. **A dependency on a path string where a `format = "file"` target exists.**

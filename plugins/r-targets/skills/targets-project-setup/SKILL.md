@@ -169,7 +169,7 @@ these is how a 22-hour rebuild or a production launch happens by accident.
 
 ## Comments are the spec
 
-These projects encode their institutional memory as dated `##` post-mortems
+A project's institutional memory often lives in dated `##` post-mortems
 inline in `_targets.R`, `.Rprofile`, `_local.R`, and `.gitignore`. A refactor that
 drops them is a regression, not a cleanup. Preserve them; add to them.
 
