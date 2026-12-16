@@ -346,15 +346,19 @@ scan_repository <- function(root = "plugins") {
 #' @param plugin The plugin carrying the copies.
 #' @param source The plugin the copies come from.
 #' @return The inventory `id`s of `plugin`'s hooks whose script is identical to
-#'   the same-named script in `source`.
+#'   the same-named script in `source`, where `source` also registers that script
+#'   as a hook. A script `source` ships but never registers has no line on the
+#'   sheet to fold into.
 scan_shared_hooks <- function(inv, root, plugin, source) {
   hooks <- inv[inv$kind == "hook" & inv$plugin == plugin, ]
+  registered <- inv$script[inv$kind == "hook" & inv$plugin == source]
   ids <- unique(hooks$id)
   same <- vapply(ids, function(id) {
     script <- hooks$script[hooks$id == id][1L]
     a <- file.path(root, plugin, "scripts", script)
     b <- file.path(root, source, "scripts", script)
-    file.exists(b) && identical(unname(tools::md5sum(a)), unname(tools::md5sum(b)))
+    script %in% registered && file.exists(b) &&
+      identical(unname(tools::md5sum(a)), unname(tools::md5sum(b)))
   }, logical(1L))
   ids[same]
 }
