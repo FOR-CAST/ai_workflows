@@ -1,8 +1,7 @@
 # The failure catalogue
 
-What the tooling in this repo was built from. Distilled from the git histories of
-ten research repositories (roughly 8,000 commits) and ~115 Claude Code session
-transcripts. Projects are not named; the lessons are what transfer.
+The failures the skills and hooks in this repo guard against. Each section ends
+with the skills and hooks that handle it.
 
 The organizing observation: **in research code, the dangerous failures do not throw
 errors.** They produce a plausible number, render a map that looks right, and
@@ -151,15 +150,14 @@ in the IDE is missing on a worker.
 
 ## 9. Shared-machine hazards
 
-The clearest signal in the session transcripts, because the user had to say it
-repeatedly and in capitals:
+The rules users most often had to repeat, in capitals:
 
 - **"Do not run heavy compute on the controller"** -- 24 turns across >=5 sessions,
   at least three OOM incidents, one of which killed the user's interactive session.
   This rule existed in exactly one repo's docs, invisible to the other nine.
 - **"Never touch processes you did not start"** -- after an agent killed another
   project's calibration run. 89 `pkill`/`kill -9` and 93 container-destroy calls
-  were issued across the corpus.
+  were issued.
 - **Concurrent sessions in one worktree** -- 203 `git add -A` and 33 `git commit -a`
   calls, concentrated in the repos where the rule was not written down.
 - **Installing or syncing while a run is live** swaps the library under active
@@ -170,8 +168,9 @@ repeatedly and in capitals:
 
 ## 10. Mechanical friction that is pure waste
 
-From the transcripts: `Shell cwd was reset` **2,989 times** (`cd` is the most common
-first token); non-ASCII breaking LaTeX **196 times**, one fatally
+Five frictions, with how often each came up: `Shell cwd was reset` **2,989 times**
+(`cd` is the most common first token); non-ASCII breaking LaTeX **196 times**, one
+fatally
 (*"Unicode character (U+2194) ... no output PDF file produced"*); `.claude`
 triggering an `R CMD check` NOTE **28 times**; commands timing out at exactly 2
 minutes **64 times**; **1,049** bare `Rscript` calls against a pinned R version.
@@ -232,15 +231,9 @@ results.
 
 ---
 
-## What the record says about AI-assisted work specifically
+## AI-assisted changes
 
-Adoption is recent and near-total in new work: 78% and 63% of commits since
-mid-2026 in the two largest repos carry a Claude co-author trailer, and one
-project's entire pipeline rewrite is AI-assisted. **Commit-message quality improved
-sharply with adoption** -- from `tweaky fixy` and `oops -- wth prev` to
-multi-paragraph forensics with measurements and rejected hypotheses.
-
-The failure modes that showed up in AI-authored changes were specific:
+Failure modes specific to AI-authored changes:
 
 - **The plausible-but-wrong diagnosis.** A coherent explanation led to a fix that
   was *"redundant and actively harmful"* -- it masked the real bug. It was disproved
@@ -251,7 +244,7 @@ The failure modes that showed up in AI-authored changes were specific:
   reverted later.
 - A commit whose *subject line was the shell command*, quoting unterminated.
 
-The project's own response is the right one and is worth copying: **record the
+The response that works: **record the
 falsified reasoning and its measurement inline next to the setting**, so the dead
 end is not retried -- including for false alarms, so those are not re-raised either.
 
