@@ -8,8 +8,8 @@ paths:
 
 # Vector geometry hygiene
 
-Five separate corrective commits in one project's history converge on a single
-safe sequence. Each fixed a real, silent data loss.
+Five separate fixes converge on a single safe sequence. Each fixed a real, silent
+data loss.
 
 ## The canonical sequence
 
@@ -81,7 +81,7 @@ if (inherits(rad_px, "units")) {
 
 An unconditional `units::drop_units()` was committed, then fixed by adding the
 `inherits()` guard. Conversely, `do.call(c, ...)` **preserves** units where `c()`
-in some paths does not -- used deliberately in the corpus with that comment.
+in some paths does not, and is used deliberately for that, with a comment saying so.
 
 ## Loud failure for unmapped domain values
 
@@ -97,8 +97,8 @@ if (length(unmapped)) {
 }
 ```
 
-The same principle, stated in another project as a rule: **a directive that matches
-nothing must not pass silently.**
+The same principle, as a rule: **a directive that matches nothing must not pass
+silently.**
 
 ## Uniqueness of classification keys
 
@@ -109,7 +109,7 @@ different datasets returned the identical feature set and **every linear feature
 was double-counted**. Check what the consumer keys on, not what looks unique to you.
 
 Related: `abbreviate()` collisions. Abbreviating identifiers to build output names
-collided 68 times out of 399 in one project, and *"colliding units silently
+collided 68 times out of 399 names, and *"colliding units silently
 overwrite each other's aggregates and figures"*. The documented non-fix is also
 worth knowing: **do not vectorise `abbreviate()`** -- the codes would then depend on
 which other units are present, so adding a layer could silently rename another

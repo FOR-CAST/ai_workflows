@@ -15,7 +15,7 @@ package work here, and it is always caught late -- on CI or by a user.
    Reachable = `pkg::fun()` or `@importFrom pkg fun`. Declared = present in
    `Imports:`/`Depends:`. One without the other fails.
 2. **Base-adjacent packages are the repeat offenders**: `stats`, `utils`, `methods`,
-   `tools`, `grDevices`, `parallel`. Named culprits in this corpus: `setNames`,
+   `tools`, `grDevices`, `parallel`. Common culprits: `setNames`,
    `head`, `packageVersion`, `getFromNamespace`, `dbDisconnect`. They work
    interactively and fail under `R CMD check`. Grep the diff specifically for them.
 3. **`Suggests:` used without a guard.** Every use needs

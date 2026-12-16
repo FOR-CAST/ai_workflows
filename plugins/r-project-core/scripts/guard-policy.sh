@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # PreToolUse(Bash): policy-driven guards. Every rule here is OFF unless the repo
-# opts in via its policy file, because the corpus contains genuine,
-# deliberate disagreements between projects on each of these points.
+# opts in via its policy file, because projects genuinely and deliberately
+# disagree on each of these points.
 #
 # Recognised keys (all optional):
 #   "packageInstall": "renv"        -- deny install.packages, devtools/remotes/pak/

@@ -5,7 +5,7 @@
 #   * `cd` at the start of a command -- the shell's cwd does not persist between
 #     tool calls, so the next command silently runs somewhere else. This produced
 #     ~3,000 "Shell cwd was reset" events, and `cd` is the single most common
-#     first token in the corpus.
+#     first token of a command.
 #   * a long-running command with the default 2-minute timeout, which then dies
 #     at exactly 2m and looks like a hang or a crash.
 set -uo pipefail

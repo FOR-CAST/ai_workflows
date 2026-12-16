@@ -6,7 +6,7 @@ when_to_use: Beginning a multi-step task expected to span sessions; resuming wor
 
 # Working logs for long, multi-session work
 
-These projects survive months of multi-session agent work on this convention. The
+This convention carries months of multi-session agent work. The
 artifacts live in gitignored `_tmp/`, or tracked at the repo root when the design
 decision is itself a deliverable.
 
@@ -42,7 +42,7 @@ Other files in the tree belong to the concurrent session.
 - calibration gen 12/40, log at _tmp/recalibration_canlabs.log
 ```
 
-**"Uncommitted (mine)" is the load-bearing part.** These repos regularly have two
+**"Uncommitted (mine)" is the load-bearing part.** A repo often has two
 agent sessions in one worktree. Without it, one session stages another's
 half-finished work -- which is exactly how a bad submodule pointer once broke every
 node on a cluster.
@@ -74,7 +74,7 @@ from a tracked file: the link breaks for everyone else.
 
 ## Record the dead ends, not just the outcome
 
-The single most valuable habit in this corpus. When a hypothesis is falsified,
+The single most valuable habit. When a hypothesis is falsified,
 write the measurement down **next to the setting** and in the working log:
 
 > The parameter is now set explicitly to TRUE with the measurement recorded beside

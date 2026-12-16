@@ -98,7 +98,7 @@ Two CRS details that bite:
 
 ## GPKG, not shapefile
 
-A standing rule in these projects. Shapefiles lose long field names, have a 2 GB
+Shapefiles lose long field names, have a 2 GB
 limit, and split across sidecar files -- and a fetch that drops the `.shx` fails
 in a way that looks like a corrupt download. Single-file `.gpkg` avoids all of it.
 

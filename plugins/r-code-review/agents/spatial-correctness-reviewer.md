@@ -14,8 +14,8 @@ Review only the change you are given, plus whatever you must read to judge it.
 
 ## Check, in order of how much damage each has caused
 
-1. **Two outputs that could be numerically identical.** The most expensive bug in
-   this corpus made a "mature+old" and an "old-only" layer identical for eight
+1. **Two outputs that could be numerically identical.** One expensive bug
+   made a "mature+old" and an "old-only" layer identical for eight
    months. Whenever a function takes a parameter selecting between classes,
    thresholds, or age bands, verify the parameter actually reaches the computation.
    Ask: could I construct an input where these two outputs differ? If the code

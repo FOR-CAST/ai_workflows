@@ -18,7 +18,7 @@ against the `r-lib/actions` source.
 ## First: nobody's timings are real until the job has run
 
 A tests job that triggers only on `main` and pull requests never runs while the work sits on
-a feature branch with no PR. In one project the quoted cold and warm times came from a
+a feature branch with no PR. Quoted cold and warm times have turned out to come from a
 different, lightweight job. **Get one real run on the working branch, record the real
 cold-cache time, then set `timeout-minutes`.** A new workflow cannot be dispatched yet:
 GitHub fires `workflow_dispatch` only when the workflow file exists on the default branch.

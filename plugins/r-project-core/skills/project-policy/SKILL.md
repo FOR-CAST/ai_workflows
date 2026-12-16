@@ -9,8 +9,8 @@ allowed-tools: Read, Write, Edit, Bash(git -C:*), Bash(jq:*), Bash(cat:*), Bash(
 # Project policy file
 
 The guardrails in this plugin ship the *mechanism*; each repo declares its own
-*policy*. That split exists because these projects genuinely disagree with each
-other, deliberately:
+*policy*. That split exists because projects genuinely and deliberately
+disagree:
 
 - `air format` is mandatory in most repos and **explicitly forbidden** in a few
   whose HEAD is not air-clean;
