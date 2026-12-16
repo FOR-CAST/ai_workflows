@@ -14,6 +14,9 @@ documentation in the same pull request:
   changes.
 - The cheatsheet: its labels in `cheatsheet/ai-workflows-cheatsheet.qmd`, then
   `./cheatsheet/render.sh`, and commit the regenerated PDF with the change.
+- The plugin's `description` in its `plugin.json` and in
+  `.claude-plugin/marketplace.json`, and its `version` (docs/maintaining.md,
+  "Versions and releases").
 - `docs/maintaining.md`, when a check, a CI job or the release steps change.
 
 Before opening the pull request, search the README, `docs/` and the cheatsheet for

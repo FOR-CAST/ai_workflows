@@ -19,7 +19,9 @@ inside WSL2. Details: [docs/installation.md](docs/installation.md#requirements).
 1. Add this marketplace and the posit-dev one, from inside Claude Code. The second is
    needed because `r-package-dev` builds on the `r-lib` skills from
    [posit-dev/skills](https://github.com/posit-dev/skills), and Claude Code never adds
-   a marketplace on its own:
+   a marketplace on its own. Every bundle includes `r-package-dev`; if you install
+   neither a bundle nor `r-package-dev` (only `landis-ii-dev`, say), skip the second
+   line:
 
    ```sh
    /plugin marketplace add FOR-CAST/ai_workflows

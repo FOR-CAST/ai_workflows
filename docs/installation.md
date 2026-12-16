@@ -48,7 +48,7 @@ refuses a change to a plugin's files without that bump.
 
 A bundle is a plugin that is only a name and a list of dependencies. Enabling one
 enables everything under it, transitively, so a project declares a single entry
-instead of six.
+instead of listing each plugin.
 
 | Bundle | Pulls in |
 | --- | --- |
