@@ -15,8 +15,9 @@ Name the root cause as `file:line` before proposing a fix. If you cannot point a
 line, you have not found it.
 
 A defect in a package: before writing the fix, search the package repo's issues and
-PRs, open and closed, for an existing report or fix, and link what you find. Where a
-fix is already open or merged, test or review it rather than writing a second.
+PRs, open and closed, for an existing report or fix, and link what you find, or say
+that nothing was found. Where a fix is already open or merged, test or review it
+rather than writing a second.
 
 Never stack a patch on a patch. A second workaround for one symptom means stop and
 find the cause. If the same kind of failure comes back after a fix-and-push round, ask

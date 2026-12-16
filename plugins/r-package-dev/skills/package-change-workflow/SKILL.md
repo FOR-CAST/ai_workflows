@@ -50,7 +50,8 @@ Then answer each of these:
    fork: `gh issue list -R <owner>/<pkg> --state all --search '<symptom>'` and
    `gh pr list -R <owner>/<pkg> --state all --search '<symptom>'`. Link what you find
    in the PR. Where a fix is already open or merged, test or review it rather than
-   writing a second.
+   writing a second. If your branch lacks a merged fix, offer to move the branch
+   onto it, and wait for the answer before any rebase or reset.
 3. **Is a `development` branch present?** Most packages here have `development`
    and `main`; some have only `main`. If there is no `development` branch, stop and
    ask whether to create one from `main` or to work on `main` directly. Do not

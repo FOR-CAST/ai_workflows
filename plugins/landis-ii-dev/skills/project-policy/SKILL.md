@@ -67,15 +67,16 @@ apart. Narrow the pattern if the noise outweighs the protection.
 
 ## Keep it out of git
 
-The file names real machines and other clients, so keep it local. Add it to
-`.git/info/exclude`, which is not itself committed:
+The file names real machines and other clients, so keep it local. List it in the
+repo's exclude file, which is not itself committed:
 
-```sh
-echo ".claude/landis-ii-policy.json" >> "$(git rev-parse --git-path info/exclude)"
-```
+1. `git -C <repo> rev-parse --git-path info/exclude` prints the file's path,
+   relative to `<repo>` unless it is absolute.
+2. Read the file. If it has no line `.claude/landis-ii-policy.json`, add one with
+   Edit, or with Write if the file does not exist.
 
-Check first that the line is not already there. If the team wants a shared
-template, track a `.claude/landis-ii-policy.json.example` with placeholders.
+If the team wants a shared template, track a
+`.claude/landis-ii-policy.json.example` with placeholders.
 
 ## Which file wins
 

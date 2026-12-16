@@ -21,7 +21,8 @@ Post now:       <draft file>: <title>
 Held, in order: 2. <draft file>: <title>
                 3. <draft file>: <title>
                 (each is posted once the one before it has a reply)
-Visible words:  <draft file>: <n>, for every draft
+Visible words:  <draft file>: <n>, for every draft, the output of
+                sed '/<details>/,/<\/details>/d' <draft file> | wc -w
 Check before posting: <each claim, caveat or correction not yet checked
                 against a build, and how to check it>
 ```
