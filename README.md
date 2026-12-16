@@ -1,13 +1,8 @@
 # ai_workflows
 
 A Claude Code plugin marketplace for R-based research software and LANDIS-II
-development: **skills**, **subagents** and **hooks** that carry the conventions and
-guardrails of a set of production research projects -- simulation pipelines,
+development: **skills**, **subagents** and **hooks** for simulation pipelines,
 geospatial analyses, R packages and LANDIS-II extensions.
-
-The content is distilled from those projects' git histories and session transcripts.
-Everything here is general-purpose: the lessons are kept, the projects they came from
-are not named.
 
 ## Get started
 
@@ -146,7 +141,7 @@ clone uses `.claude/landis-ii-policy.json` instead, written by
   and every policy key
 - [docs/hooks.md](docs/hooks.md) -- every hook, what it prevents, how to disable it
 - [docs/third-party.md](docs/third-party.md) -- third-party skills and plugins by workflow stage, and which to avoid
-- [docs/traps.md](docs/traps.md) -- the failure catalogue the tooling was built from
+- [docs/traps.md](docs/traps.md) -- the failures the skills and hooks guard against
 - [docs/maintaining.md](docs/maintaining.md) -- for contributors: checks, CI, testing a
   change locally, and releasing a plugin version
 
