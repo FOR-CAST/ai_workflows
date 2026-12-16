@@ -15,18 +15,15 @@ Checks that list processes or read the host name (`pgrep`, `ps -o`, `/proc`,
 
 ## Add the marketplace
 
-Locally, while iterating:
-
-```sh
-/plugin marketplace add ~/GitHub/FOR-CAST/ai_workflows
-```
-
-From GitHub, once pushed:
+From inside Claude Code:
 
 ```sh
 /plugin marketplace add FOR-CAST/ai_workflows
 /plugin marketplace update ai-workflows      # refresh later
 ```
+
+To try an unreleased change from a local clone instead, see
+[maintaining.md](maintaining.md#test-a-change-in-a-session).
 
 Add the r-lib marketplace too:
 
