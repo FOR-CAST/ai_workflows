@@ -49,7 +49,7 @@ When you touch a pipeline, scan for each of these:
    `cue = tar_cue(mode = "always")` **and** `deployment = "main"` on the target that
    reads it -- workers never source the definition-time config file, so the option is
    not even set there. The validator in `targets-testing-ci` checks this for every
-   target; one run found six real stale-configuration bugs.
+   target; on one pipeline it found six real stale-configuration bugs.
 2. **A command referencing a symbol whose value came from `_local.R`.** Same fix:
    make the value itself a target so its content is hashed.
 3. **A dependency on a path string where a `format = "file"` target exists.**

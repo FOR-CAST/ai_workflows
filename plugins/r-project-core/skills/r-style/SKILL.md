@@ -16,7 +16,7 @@ paths:
 
 | Rule | Why it is stated as absolute |
 | --- | --- |
-| **`<-` for assignment.** Never top-level `=`. | measured: hundreds of `<-`, zero top-level `=` |
+| **`<-` for assignment.** Never top-level `=`. | hundreds of `<-`, zero top-level `=` |
 | **Native pipe `\|>`.** Never `%>%`. | zero `%>%` in any `R/` directory anywhere; `magrittr` was actively removed |
 | **`##` starts a comment. `#` only prefixes commented-out code.** | the ratio runs ~250:1 in recently-written code |
 | **ASCII only** in code and rendered reports. | an undeclared glyph is a hard `pdflatex` failure; smart quotes and non-breaking spaces are invisible in review |
@@ -149,6 +149,5 @@ memory. A refactor that drops them is a regression, not a cleanup.
 Where a project pins its R version, call the pinned binary explicitly --
 `Rscript-4.6.1`, not bare `Rscript`. A bare call silently uses whatever the version
 manager's default is, which is often an older R with an incomplete library. This is
-the single most-violated convention (over a thousand bare calls), so
-it is worth being deliberate about. Set `rBinary` in the project policy file and
-this plugin's hook will flag bare calls for you.
+the most common convention break (over a thousand bare calls). Set `rBinary` in the
+project policy file and this plugin's hook will flag bare calls for you.

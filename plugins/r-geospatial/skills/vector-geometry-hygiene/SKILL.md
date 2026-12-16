@@ -81,7 +81,7 @@ if (inherits(rad_px, "units")) {
 
 An unconditional `units::drop_units()` was committed, then fixed by adding the
 `inherits()` guard. Conversely, `do.call(c, ...)` **preserves** units where `c()`
-in some paths does not; when code relies on that, say so in a comment.
+in some paths does not, and is used deliberately for that, with a comment saying so.
 
 ## Loud failure for unmapped domain values
 
@@ -97,8 +97,8 @@ if (length(unmapped)) {
 }
 ```
 
-The same principle, stated in another project as a rule: **a directive that matches
-nothing must not pass silently.**
+The same principle, as a rule: **a directive that matches nothing must not pass
+silently.**
 
 ## Uniqueness of classification keys
 

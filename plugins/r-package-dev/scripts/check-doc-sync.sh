@@ -2,8 +2,8 @@
 # If this session changed roxygen comments in a package's R/ but man/ and
 # NAMESPACE were not regenerated, say so before the turn ends.
 #
-# Standalone catch-up commits that exist only to run document() after the fact
-# are common ("redoc", "rebuild documentation", "with prev").
+# Roughly twenty standalone catch-up commits exist only to run document() after
+# the fact ("redoc", "rebuild documentation", "with prev").
 #
 # One script, two events:
 #   PostToolUse(Edit|Write): when the edit changed a roxygen line in <pkg>/R/*.R,

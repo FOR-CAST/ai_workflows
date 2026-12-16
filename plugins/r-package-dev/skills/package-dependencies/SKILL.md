@@ -10,7 +10,7 @@ paths:
 
 # Declaring what you use
 
-This is the most frequent failure class by a wide margin. It is
+This is the most frequent failure class in R package changes, by a wide margin. It is
 cheap to prevent and always caught late -- by `R CMD check` on CI, or by a user.
 
 ## The rule

@@ -143,9 +143,9 @@ is not recoverable from the code.
 
 ## Test on the quantity that can actually differ
 
-One spatial bug made two outputs **numerically identical** for eight months, and nobody noticed because the aggregate looked
-plausible. It was found and fixed with a **synthetic concentric test case with
-exactly computable areas**:
+One spatial bug made two outputs **numerically identical** for eight months, and
+nobody noticed because the aggregate looked plausible. It was found and fixed with a
+**synthetic concentric test case with exactly computable areas**:
 
 ```r
 ## old-only interior  = (1200 - 2*25)^2  = 132.25 ha
