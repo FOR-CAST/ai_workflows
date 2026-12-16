@@ -85,19 +85,24 @@ Bundles enable a whole project's set with one entry:
 A project that uses more than one framework enables each bundle; the shared plugins
 load once.
 
-The plugins, by the kind of work they support:
+The plugins for R projects:
 
 | Plugin | For | Contents |
 | --- | --- | --- |
-| **r-project-core** | every R research project | root-cause fixes, R style, ASCII-only, citation integrity, config layout, tests and CI for non-package projects, long runs on shared machines, commit discipline, design logs, project policy -- plus guard hooks and a session-start report |
-| **r-package-dev** | R package development | the development -> CI -> main -> project-install workflow, plus only the deltas over the `r-lib` skills: per-package overrides, dependency declaration, roxygen/NAMESPACE drift hook |
-| **r-targets** | `{targets}` pipelines | static validator and targets additions to tests and CI, silent staleness (skill and review agent), project structure, debugging, spatial objects in the store, cluster runs |
-| **r-geospatial** | GIS / spatial analysis | terra and sf across process boundaries, geometry hygiene, large-raster strategies |
-| **r-spades** | SpaDES module development | the module metadata contract, `.inputObjects` timing, caching lessons |
-| **r-landis-ii** | LANDIS-II integration from R | input preflight validation, output-reading rules |
-| **landis-ii-dev** | LANDIS-II extension and library development (C#/.NET); needs no R | defect analysis, upstream issue and pull-request drafting, tests and CI before a fix, .NET build conventions, review of each finished change and pull request against the user guide and upstream history, project policy -- plus guard hooks and a portability scan |
-| **r-reporting** | reports, provenance | writing for a stated audience (always asks who), summary-first structure, plain language; Quarto path traps, deriving numbers from the pipeline, manifests and receipts |
 | **r-code-review** | software review | four read-only review subagents; a change review that runs `/code-review` and an intent review on every finished change; the verification method |
+| **r-geospatial** | GIS / spatial analysis | terra and sf across process boundaries, geometry hygiene, large-raster strategies |
+| **r-package-dev** | R package development | the development -> CI -> main -> project-install workflow, plus only the deltas over the `r-lib` skills: per-package overrides, dependency declaration, roxygen/NAMESPACE drift hook |
+| **r-project-core** | every R research project | root-cause fixes, R style, ASCII-only, citation integrity, config layout, tests and CI for non-package projects, long runs on shared machines, commit discipline, design logs, project policy -- plus guard hooks and a session-start report |
+| **r-reporting** | reports, provenance | writing for a stated audience (always asks who), summary-first structure, plain language; Quarto path traps, deriving numbers from the pipeline, manifests and receipts |
+| **r-spades** | SpaDES module development | the module metadata contract, `.inputObjects` timing, caching lessons |
+| **r-targets** | `{targets}` pipelines | static validator and targets additions to tests and CI, silent staleness (skill and review agent), project structure, debugging, spatial objects in the store, cluster runs |
+
+The plugins for LANDIS-II:
+
+| Plugin | For | Contents |
+| --- | --- | --- |
+| **landis-ii-dev** | LANDIS-II extension and library development (C#/.NET); needs no R | defect analysis, upstream issue and pull-request drafting, tests and CI before a fix, .NET build conventions, review of each finished change and pull request against the user guide and upstream history, project policy -- plus guard hooks and a portability scan |
+| **r-landis-ii** | LANDIS-II integration from R | input preflight validation, output-reading rules |
 
 Skills load on demand, so they cost nothing until they are relevant. Several are
 scoped with `paths:` so they activate only when you are working on matching files.
