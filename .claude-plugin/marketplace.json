@@ -6,7 +6,7 @@
     "email": "achubaty@for-cast.ca"
   },
   "metadata": {
-    "description": "Agentic AI tooling for R-based research software and LANDIS-II development: conventions, guardrails and review agents distilled from the histories of production simulation, geospatial, R-package and LANDIS-II extension projects.",
+    "description": "Agentic AI tooling for R-based research software and LANDIS-II development: conventions, guardrails and review agents for simulation, geospatial, R-package and LANDIS-II extension projects.",
     "version": "0.1.0"
   },
   "plugins": [
@@ -88,7 +88,7 @@
     {
       "name": "r-geospatial",
       "source": "./plugins/r-geospatial",
-      "description": "Spatial data work in R that survives serialisation, parallel workers and large rasters: the terra external-pointer trap and how to avoid needing wrap(), one declared project CRS, the sf geometry-repair sequence distilled from repeated corrective commits, out-of-core raster and vector strategies, and the silent-wrong-answer failures that spatial code produces instead of errors.",
+      "description": "Spatial data work in R that survives serialisation, parallel workers and large rasters: the terra external-pointer trap and how to avoid needing wrap(), one declared project CRS, the sf geometry-repair sequence, out-of-core raster and vector strategies, and the silent-wrong-answer failures that spatial code produces instead of errors.",
       "category": "research-software",
       "keywords": [
         "r",

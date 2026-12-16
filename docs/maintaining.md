@@ -23,6 +23,25 @@ a control node.
 Tools: `claude`, `jq`, [bats-core](https://github.com/bats-core/bats-core),
 `shellcheck` (optional; its test is skipped without it), and `skill-validator`.
 
+## Test a change in a session
+
+Start a session with a plugin loaded straight from your clone, uncommitted edits
+included:
+
+```sh
+claude --plugin-dir ./plugins/r-project-core
+```
+
+`--plugin-dir ./plugins` loads every plugin in the folder. It does not show the errors
+that appear only on a marketplace install; `check-plugin-loading.sh` (above) installs
+from the clone as a marketplace to catch those.
+
+## Keep the docs in step
+
+A change to what a plugin contains or does updates the README, the docs and the
+cheatsheet in the same pull request. [CLAUDE.md](../CLAUDE.md) lists which file covers
+what.
+
 ## Changing a hook
 
 1. Write the test first, in `tests/hooks/<script>.bats`: the command, and the

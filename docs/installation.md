@@ -15,18 +15,15 @@ Checks that list processes or read the host name (`pgrep`, `ps -o`, `/proc`,
 
 ## Add the marketplace
 
-Locally, while iterating:
-
-```sh
-/plugin marketplace add ~/GitHub/FOR-CAST/ai_workflows
-```
-
-From GitHub, once pushed:
+From inside Claude Code:
 
 ```sh
 /plugin marketplace add FOR-CAST/ai_workflows
 /plugin marketplace update ai-workflows      # refresh later
 ```
+
+To try an unreleased change from a local clone instead, see
+[maintaining.md](maintaining.md#test-a-change-in-a-session).
 
 Add the r-lib marketplace too:
 
@@ -51,7 +48,7 @@ refuses a change to a plugin's files without that bump.
 
 A bundle is a plugin that is only a name and a list of dependencies. Enabling one
 enables everything under it, transitively, so a project declares a single entry
-instead of six.
+instead of listing each plugin.
 
 | Bundle | Pulls in |
 | --- | --- |

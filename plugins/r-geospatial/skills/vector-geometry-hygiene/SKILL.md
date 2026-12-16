@@ -1,6 +1,6 @@
 ---
 name: vector-geometry-hygiene
-description: The sf and terra vector-repair sequence distilled from repeated corrective commits -- validity, geometry-column drift, attribute-geometry agreement, polygon/multipolygon cast order, join direction, units handling, and why terra::makeValid() and sf::st_make_valid() are not interchangeable.
+description: The sf and terra vector-repair sequence -- validity, geometry-column drift, attribute-geometry agreement, polygon/multipolygon cast order, join direction, units handling, and why terra::makeValid() and sf::st_make_valid() are not interchangeable.
 when_to_use: Any sf or terra vector set operation (union, intersection, difference, erase, dissolve, buffer); polygons coming back empty, slivered, or with dropped attributes; "attribute variables are assumed spatially constant" warnings; units errors; casting between POLYGON and MULTIPOLYGON.
 paths:
   - "**/*.R"
