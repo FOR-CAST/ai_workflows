@@ -11,13 +11,34 @@ payload="$(cat)"
 hook_once "$payload" "$(basename "$0")" || exit 0
 cmd="$(jq -r '.tool_input.command // empty' <<<"$payload" 2>/dev/null)"
 [ -z "$cmd" ] && exit 0
-n=" $(printf '%s' "$cmd" | tr '\n' ';' | tr -s '[:space:]' ' ') "
-
+# The whole line as text (git_text): quotes, heredocs and scripts for another
+# shell count, since they may run, and git's global options are taken out.
 bad=""
-grep -Eq " git +add +((-A|--all)$B|-[a-zA-Z]*A[a-zA-Z]* )" <<<"$n" && bad="git add -A"
-grep -Eq ' git +add +\.( |$)' <<<"$n" && bad="git add ."
-grep -Eq " git +add +(-u|--update)$B" <<<"$n" && bad="git add -u"
-grep -Eq " git +commit( [^;|&]*)? (-[a-zA-Z]*a[a-zA-Z]*|--all)$B" <<<"$n" && bad="git commit -a"
+n="$(git_text "$cmd")"
+# each git add (or git stage), every word up to the end of its command, unquoted
+# (git_args): -A or -u, alone, in a group (-fA, -vu) or shortened as git accepts
+# it (--al, --upd), before any --; or a pathspec for the whole tree (. ./ :/ *)
+while IFS=$'\037' read -r -a ws; do
+  dd=""
+  for w in ${ws[@]+"${ws[@]:1}"}; do
+    case "$w" in
+      . | ./ | :/ | \*) bad="git add ." ;;
+    esac
+    [ -n "$dd" ] && continue
+    case "$w" in
+      --) dd=1 ;;
+      -A | --a | --al | --all) bad="git add -A" ;;
+      -u | --up | --upd | --upda | --updat | --update) bad="git add -u" ;;
+      --*) ;;
+      -*A*) bad="git add -A" ;;
+      -*u*) bad="git add -u" ;;
+    esac
+  done
+done < <(git_args " " add "$n")
+# -a among a commit's options, not in its message (commit_all)
+while IFS= read -r l; do
+  commit_all < <(tr '\037' '\n' <<<"${l#commit$'\037'}") && bad="git commit -a"
+done < <(git_args " " commit "$n")
 [ -z "$bad" ] && exit 0
 
 deny "BLOCKED: '$bad' stages files this session did not touch.

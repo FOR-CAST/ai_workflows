@@ -36,6 +36,45 @@ code_lint() {
   code_lint '\\[bsw][^a-zA-Z]'
 }
 
+@test "no empty alternative in a regex (BSD regcomp rejects ( .*|) and (|a))" {
+  code_lint '(^|[^\\&;[:space:]])\|\)|(^|[^\\])\(\|'
+}
+
+@test "no \$'...' holding a backslash as an expansion pattern (bash 3.2 reads it as an escape)" {
+  q="'"
+  code_lint '\$\{[A-Za-z0-9_]+[/#%]{1,2}\$'"$q"'[^'"$q"']*\\\\'
+}
+
+@test "no heredoc opened inside \$( ) (bash 3.2 cannot parse one)" {
+  # inq(s): 1 when the end of s is inside a quote; SUB is 1 when it is inside $( ).
+  # Heredoc bodies and comments are skipped.
+  hits="$(awk '
+    function inq(s,   i, c, n, st, sp) {
+      sp = 1; st[1] = ""; n = length(s)
+      for (i = 1; i <= n; i++) {
+        c = substr(s, i, 1)
+        if (st[sp] == "\047") { if (c == "\047") st[sp] = ""; continue }
+        if (c == "\\") { i++; continue }
+        if (c == "$" && substr(s, i + 1, 1) == "(") { st[++sp] = ""; i++; continue }
+        if (st[sp] == "\"") { if (c == "\"") st[sp] = ""; continue }
+        if (c == ")" && sp > 1) { sp--; continue }
+        if (c == "\"" || c == "\047") st[sp] = c
+      }
+      SUB = sp > 1
+      return st[sp] != ""
+    }
+    hd != "" { t = $0; sub(/^\t+/, "", t); if (t == hd) hd = ""; next }
+    /^[[:space:]]*#/ { next }
+    match($0, /[^<]<<-?[[:space:]]*["\047]?[A-Za-z_][A-Za-z0-9_]*["\047]?([[:space:]]|$)/) {
+      if (!inq(substr($0, 1, RSTART))) {
+        if (SUB) print FILENAME ":" FNR ": " $0
+        w = substr($0, RSTART + 1, RLENGTH - 1); sub(/^<<-?[[:space:]]*/, "", w)
+        gsub(/["\047[:space:]]/, "", w); hd = w
+      }
+    }' $(scripts) "$REPO_ROOT"/tests/hooks/*.bats "$REPO_ROOT"/tests/hooks/*.bash)"
+  [ -z "$hits" ] || { echo "$hits"; return 1; }
+}
+
 @test "USER is never expanded without a fallback (set -u aborts where it is unset)" {
   code_lint '\$USER([^[:alnum:]_]|$)|\$\{USER\}'
 }

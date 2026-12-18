@@ -50,7 +50,7 @@
             "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}\"/scripts/guard-host-names.sh",
             "timeout": 15,
-            "statusMessage": "Checking for machine names"
+            "statusMessage": "Checking for machine and project names"
           }
         ]
       },
@@ -61,7 +61,7 @@
             "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}\"/scripts/guard-host-names.sh",
             "timeout": 15,
-            "statusMessage": "Checking for machine names"
+            "statusMessage": "Checking for machine and project names"
           }
         ]
       },

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2317,SC2329  # check_command, and what it calls, run from walk_commands by name
 # PreToolUse(Bash): keep credential files out of the transcript and out of git.
 #
 # 1. Reading. A Read() deny rule in Claude Code settings stops the Read tool, the
@@ -24,7 +25,11 @@
 #    is (the project-config-layout skill ships one). Only the project's own repository
 #    and its submodules are scanned: an index read runs a repository's core.fsmonitor
 #    command, and `ls-files -m` its clean filters, and this runs before the user sees
-#    the command. Every git call here also turns fsmonitor off.
+#    the command. Every git call here also turns fsmonitor off. The folder a git
+#    command works in follows cd, pushd and popd before it, and git's -C,
+#    --work-tree and --git-dir; a bash -c script, an eval, a watch, a flock -c, the
+#    system() or shell() of an Rscript -e or python -c, and a $( ) are walked as
+#    commands, an ssh command is not (walk_commands, git_dir_of).
 #
 # A tripwire against accidental exposure, not a boundary: a command that reaches the
 # file without naming it (a variable, a script file, a copy made earlier) passes. For
@@ -39,7 +44,6 @@ cmd="$(printf '%s' "$payload" | jq -r '.tool_input.command // empty' 2>/dev/null
 cwd="$(printf '%s' "$payload" | jq -r '.cwd // empty' 2>/dev/null)"
 [ -z "$cwd" ] && cwd="${CLAUDE_PROJECT_DIR:-$PWD}"
 HOME="${HOME:-}"
-n=" $(printf '%s' "$cmd" | tr '\n' ';' | tr -s '[:space:]' ' ') "
 
 ## ------------------------------------------------------------- committing --
 ## PEM and PGP private keys, ssh.com keys ([K] keeps this line from matching itself),
@@ -62,66 +66,86 @@ git_dir() {
 proj_git="$(git_dir "$(repo_root)")" || proj_git=""
 G=(git -c core.fsmonitor=false)
 
-keys=""
-while IFS= read -r call; do
-  [ -z "$call" ] && continue
-  dir="$cwd"
-  c="$(printf '%s' "$call" | sed -E 's/^ *git +//')"
-  case "$c" in
-    -C\ *)
-      d="$(printf '%s' "$c" | awk '{print $2}' | tr -d "\"'")"
-      case "$d" in \~/*) d="$HOME/${d#\~/}" ;; esac
-      case "$d" in /*) dir="$d" ;; *) dir="$cwd/$d" ;; esac
-      c="$(printf '%s' "$c" | sed -E 's/^-C +[^ ]+ +//')"
-      ;;
-  esac
-  g="$(git_dir "$dir")" || continue
-  [ -n "$proj_git" ] || continue
-  [ "$g" = "$proj_git" ] || path_in "$g" "$proj_git/modules" || continue
+# git's global options before add or commit, handed to git_dir_of: -C,
+# --work-tree and --git-dir move the folder; the rest are passed over.
+re_opt="^ +(-[Cc]|--(git-dir|work-tree|namespace|config-env|super-prefix))( +|=)$GIT_W( .*)?\$"
+re_flag="^ +(--[a-z][a-z-]*(=$GIT_W)?|-[pP])( .*)\$"
 
-  case "$c" in
-    add*)
-      ## the files this add would stage: changed or untracked ones, plus ignored
-      ## ones under -f, matched by git itself so a folder or glob resolves as it will
-      force=0
-      args=()
-      set -f
-      for w in ${c#add}; do
-        w="$(printf '%s' "$w" | tr -d "\"'")"
-        case "$w" in
-          -f | --force | -[!-]*f*) force=1 ;;
-          -*) ;;
-          *) args+=("$w") ;;
-        esac
-      done
-      set +f
-      [ "${#args[@]}" -eq 0 ] && args=(":/")
-      i=0
-      while IFS= read -r -d '' f; do
-        i=$((i + 1))
-        [ "$i" -gt 2000 ] && break
-        [ -f "$dir/$f" ] && has_key <"$dir/$f" && keys="${keys}  $f
-"
-      done < <(
-        "${G[@]}" -C "$dir" ls-files -z -m -o --exclude-standard -- "${args[@]}" 2>/dev/null
-        [ "$force" -eq 1 ] && "${G[@]}" -C "$dir" ls-files -z -o -i --exclude-standard -- "${args[@]}" 2>/dev/null
-      )
-      ;;
-    commit*)
-      while IFS= read -r -d '' f; do
-        ## ":0:" names the staged copy; a bare ":$f" misreads a path such as "1:notes"
-        has_key < <("${G[@]}" -C "$dir" cat-file -p ":0:$f" 2>/dev/null) && keys="${keys}  $f
-"
-      done < <("${G[@]}" -C "$dir" diff --cached --name-only --diff-filter=ACMRT -z 2>/dev/null)
-      if grep -Eq " (-[a-zA-Z]*a[a-zA-Z]*|--all) " <<<"$c "; then
+keys=""
+# check_command: for each command of the line (walk_commands), each git add or
+# commit in it, in the folder it works in: where the command runs (after any cd),
+# moved by git's -C, --work-tree or --git-dir.
+check_command() {
+  local call dir c go g w f i force args dd
+  while IFS= read -r call; do
+    [ -z "$call" ] && continue
+    c="${call#?git}"
+    go=""
+    while [[ $c =~ $re_opt ]] || [[ $c =~ $re_flag ]]; do
+      go="$go${c%"${BASH_REMATCH[${#BASH_REMATCH[@]} - 1]}"}"
+      c="${BASH_REMATCH[${#BASH_REMATCH[@]} - 1]}"
+    done
+    dir="$(git_dir_of "$go" "$cdir")"
+    # the subcommand, after every space before it (git  add, git -C .  add)
+    c="${c#"${c%%[! ]*}"}"
+    g="$(git_dir "$dir")" || continue
+    [ -n "$proj_git" ] || continue
+    [ "$g" = "$proj_git" ] || module_of "$g" "$proj_git" || continue
+    # git stage is git's other name for git add
+    case "$c" in stage*) c="add${c#stage}" ;; esac
+
+    case "$c" in
+      add*)
+        ## the files this add would stage: changed or untracked ones, plus ignored
+        ## ones under -f, matched by git itself so a folder or glob resolves as it will
+        force=0
+        args=()
+        dd=""
+        while IFS= read -r w; do
+          [ -n "$w" ] || continue
+          if [ -n "$dd" ]; then
+            args+=("$w")
+            continue
+          fi
+          case "$w" in
+            --) dd=1 ;;
+            -f | --force) force=1 ;;
+            --*) ;;
+            -*f*) force=1 ;;
+            -*) ;;
+            *) args+=("$w") ;;
+          esac
+        done < <(words_of -u "${c#add}")
+        [ "${#args[@]}" -eq 0 ] && args=(":/")
+        i=0
         while IFS= read -r -d '' f; do
+          i=$((i + 1))
+          [ "$i" -gt 2000 ] && break
           [ -f "$dir/$f" ] && has_key <"$dir/$f" && keys="${keys}  $f
 "
-        done < <("${G[@]}" -C "$dir" ls-files -z -m 2>/dev/null)
-      fi
-      ;;
-  esac
-done < <(printf '%s' "$n" | grep -Eo " git +(-C +[^ ;|&]+ +)?(add|commit)([ ][^;|&]*)?")
+        done < <(
+          "${G[@]}" -C "$dir" ls-files -z -m -o --exclude-standard -- "${args[@]}" 2>/dev/null
+          [ "$force" -eq 1 ] && "${G[@]}" -C "$dir" ls-files -z -o -i --exclude-standard -- "${args[@]}" 2>/dev/null
+        )
+        ;;
+      commit*)
+        while IFS= read -r -d '' f; do
+          ## ":0:" names the staged copy; a bare ":$f" misreads a path such as "1:notes"
+          has_key < <("${G[@]}" -C "$dir" cat-file -p ":0:$f" 2>/dev/null) && keys="${keys}  $f
+"
+        done < <("${G[@]}" -C "$dir" diff --cached --name-only --diff-filter=ACMRT -z 2>/dev/null)
+        ## -a among its options, not in a message (commit_all)
+        if commit_all < <(words_of -u "${c#commit}"); then
+          while IFS= read -r -d '' f; do
+            [ -f "$dir/$f" ] && has_key <"$dir/$f" && keys="${keys}  $f
+"
+          done < <("${G[@]}" -C "$dir" ls-files -z -m 2>/dev/null)
+        fi
+        ;;
+    esac
+  done < <(git_calls "$seg")
+}
+walk_commands "$cmd" "$cwd" check_command
 
 if [ -n "$keys" ]; then
   deny "BLOCKED: this would stage or commit a private key or a service-account key:

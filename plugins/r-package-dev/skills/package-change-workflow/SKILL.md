@@ -137,9 +137,12 @@ origin/development..development`), the local test and check results, the
 version. Ask for approval to push `development`.
 
 Package repos are public. Before asking, read the commits, `NEWS.md`, roxygen, test
-fixtures and any PR text for project, study-area and machine names and internal
-paths, and describe the consumer generically ("a downstream calibration"). A PR body
-is not in git, so check it separately.
+fixtures and any PR text for machine names and internal paths, and for the names of
+projects and study areas, and describe the consumer generically ("a downstream
+calibration"). A package that belongs to the project, listed in its policy's
+`ownRepos`, may use the project's own names and internal paths; machine names and
+other projects' names stay out of every package. A PR body is not in git, so check
+it separately.
 
 ## Stage 3 -- Push and monitor CI
 

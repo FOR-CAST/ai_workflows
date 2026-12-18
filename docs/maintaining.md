@@ -52,9 +52,16 @@ what.
    - `pgrep -a` (use `list_procs` from `_policy.sh`)
    - `\b`, `\s` and `\w` in `grep -E` (use `$B` and POSIX classes)
    - `sed -i`, and `$USER` without a fallback
+   - an empty alternative in a regex (`( .*|)`; write `( .*)?`), which macOS's
+     regex library rejects, so the match fails there
+   - a `$'...'` holding a backslash as an expansion pattern (`${t//$'\\\n'/ }`;
+     put it in a variable and quote that: `${t//"$bn"/ }`)
+   - a heredoc opened inside `$( )`, in scripts and tests alike (use
+     `IFS= read -r -d '' var <<'EOF' || true`)
 
    `tests/hooks/portability.bats` checks for these. It covers every plugin's
-   scripts and the CI scripts in `.github/scripts/`.
+   scripts and the CI scripts in `.github/scripts/`, and the heredoc check
+   covers the test files too.
 4. Fail open. On bad input or a missing tool, exit 0 and print nothing.
 5. If the script is one of the files listed under "The sync rule" in
    [hooks.md](hooks.md#the-sync-rule), edit r-project-core's copy and run

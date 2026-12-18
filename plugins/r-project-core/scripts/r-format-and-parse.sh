@@ -45,15 +45,16 @@ fi
 
 # air_allowed: fails when the nearest policy file above the edited file
 # (.claude/r-project-policy.json, else .claude/landis-ii-policy.json, at each
-# level; above the repo root, only one you own: policy_search in _policy.sh) sets
-# noAirFormat. The repo root is the session's when the file is inside it, so a
-# package under packages/ reads the project's file as the session start does.
+# level; in a linked worktree without one, the main checkout's; outside the repo,
+# only one you own: policy_for in _policy.sh) sets noAirFormat. The repo root is
+# the session's when the file is inside it, so a package under packages/ reads the
+# project's file as the session start does.
 air_allowed() {
   local d r p
   d="$(cd "$(dirname "$f")" && pwd -P)" || return 0
   r="$(repo_root)"
   path_in "$d" "$r" || r="$(git_root "$d")"
-  p="$(policy_search "$d" "$r")" || return 0
+  p="$(policy_for "$d" "$r")" || return 0
   [ "$(jq -r '.noAirFormat // false' "$p" 2>/dev/null)" != "true" ]
 }
 

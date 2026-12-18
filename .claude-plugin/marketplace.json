@@ -13,7 +13,7 @@
     {
       "name": "landis-ii-dev",
       "source": "./plugins/landis-ii-dev",
-      "description": "Developing LANDIS-II extensions and libraries in C#/.NET, in a fork with pull requests to the upstream repository. Needs no R. Holds a review of every finished change and every pull request, skills for analysing a defect, writing an upstream issue and pull request, writing the test and CI first, .NET build conventions, and a project policy file, and guard hooks against destructive commands, sweeping git staging, credentials, other users' processes and leaked machine names.",
+      "description": "Developing LANDIS-II extensions and libraries in C#/.NET, in a fork with pull requests to the upstream repository. Needs no R. Holds a review of every finished change and every pull request, skills for analysing a defect, writing an upstream issue and pull request, writing the test and CI first, .NET build conventions, and a project policy file, and guard hooks against destructive commands, sweeping git staging, credentials, other users' processes, and machine names or other projects' names in what is published.",
       "category": "research-software",
       "keywords": [
         "landis-ii",
@@ -26,7 +26,7 @@
     {
       "name": "r-bundle-landis",
       "source": "./plugins/r-bundle-landis",
-      "description": "The r-bundle-research set plus r-landis-ii and landis-ii-dev, for a project that writes LANDIS-II inputs and reads its outputs. Add r-bundle-targets alongside when the runs are driven from a {targets} pipeline.",
+      "description": "The r-bundle-research set plus r-landis-ii and landis-ii-dev, for a project that writes LANDIS-II inputs and reads its outputs. Add r-bundle-targets alongside when the runs are driven from a {targets} pipeline. Ships no skills or hooks of its own. Add r-bundle-spades alongside it where SpaDES modules also run; the shared plugins resolve once.",
       "category": "research-software",
       "keywords": [
         "r",
@@ -38,7 +38,7 @@
     {
       "name": "r-bundle-research",
       "source": "./plugins/r-bundle-research",
-      "description": "One entry that enables the plugins every R research project uses on every session: r-project-core, r-geospatial, r-reporting, r-code-review and r-package-dev. Enabling it enables those; r-package-dev in turn pulls the r-lib skills it defers to. It carries no framework: add r-bundle-targets for a {targets} pipeline, and r-bundle-spades or r-bundle-landis for a simulation project.",
+      "description": "One entry that enables the plugins every R research project uses on every session: r-project-core, r-geospatial, r-reporting, r-code-review and r-package-dev. Enabling it enables those; r-package-dev in turn pulls the r-lib skills it defers to. It carries no framework: add r-bundle-targets for a {targets} pipeline, and r-bundle-spades or r-bundle-landis for a simulation project. It ships no skills or hooks of its own.",
       "category": "research-software",
       "keywords": [
         "r",
@@ -50,7 +50,7 @@
     {
       "name": "r-bundle-spades",
       "source": "./plugins/r-bundle-spades",
-      "description": "The r-bundle-research set plus r-spades, for a project that develops or runs SpaDES modules. Add r-bundle-targets alongside when the modules run from a {targets} pipeline.",
+      "description": "The r-bundle-research set plus r-spades, for a project that develops or runs SpaDES modules. Add r-bundle-targets alongside when the modules run from a {targets} pipeline. Ships no skills or hooks of its own. A project that also drives LANDIS-II adds r-bundle-landis alongside; the shared plugins resolve once.",
       "category": "research-software",
       "keywords": [
         "r",
@@ -62,7 +62,7 @@
     {
       "name": "r-bundle-targets",
       "source": "./plugins/r-bundle-targets",
-      "description": "The r-bundle-research set plus r-targets, for a project built as a {targets} pipeline.",
+      "description": "The r-bundle-research set plus r-targets, for a project built as a {targets} pipeline. Ships no skills or hooks of its own. A pipeline that also runs SpaDES modules or drives LANDIS-II adds r-bundle-spades or r-bundle-landis alongside; the shared plugins resolve once.",
       "category": "research-software",
       "keywords": [
         "r",
@@ -115,7 +115,7 @@
     {
       "name": "r-package-dev",
       "source": "./plugins/r-package-dev",
-      "description": "Deltas on top of the r-lib package-development skills, not a replacement for them: the development-to-main change workflow for co-developed packages (branch and submodule checks, local tests, CI, merge, install into the project from remote main), per-package overrides the r-lib skills cannot know, the most common dependency-declaration failures, and hooks that catch roxygen/NAMESPACE drift and the recurring .claude R CMD check NOTE.",
+      "description": "Deltas on top of the r-lib package-development skills, not a replacement for them: the development-to-main change workflow for co-developed packages (branch and submodule checks, local tests, CI, merge, install into the project from remote main, or development where the project tracks it), per-package overrides the r-lib skills cannot know, the most common dependency-declaration failures, and hooks that catch roxygen/NAMESPACE drift and the recurring .claude R CMD check NOTE.",
       "category": "research-software",
       "keywords": [
         "r",
@@ -129,7 +129,7 @@
     {
       "name": "r-project-core",
       "source": "./plugins/r-project-core",
-      "description": "Baseline conventions and deterministic guardrails for R-based research projects: fixing defects at their root cause, air formatting, ASCII-only code and reports, citation integrity, the .Rprofile/_local.R/_hosts.R config split, hermetic tests and CI for projects that are not packages, long runs on shared machines, commit discipline, and PreToolUse guards against destructive commands, hand-editing generated files, and mutating the library while a long run is live.",
+      "description": "Baseline conventions and deterministic guardrails for R-based research projects: fixing defects at their root cause, air formatting, ASCII-only code and reports, citation integrity, the .Rprofile/_local.R/_hosts.R config split and credentials, hermetic tests and CI for projects that are not packages, long runs on shared machines, commit discipline, and PreToolUse guards against destructive commands, hand-editing generated files, publishing machine names or other projects' names, reading or committing credentials, and mutating the library while a long run is live.",
       "category": "research-software",
       "keywords": [
         "r",
