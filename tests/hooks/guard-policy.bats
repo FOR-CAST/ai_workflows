@@ -97,6 +97,29 @@ setup() {
   [ "$(decision)" = ask ]
 }
 
+@test "publish policy asks before a push after git's global options" {
+  with_policy '{"publishRequiresApproval": true}'
+  for c in 'git -C . push origin main' 'git --no-pager push' 'cd x;git -c k=v push'; do
+    bash_hook "$G" "$c"
+    [ "$(decision)" = ask ] || { echo "not asked: $c"; return 1; }
+  done
+}
+
+@test "publish policy asks before a push a shell runs, or one a message names" {
+  with_policy '{"publishRequiresApproval": true}'
+  for c in "bash -c 'git push origin main'" 'ssh node "cd repo && git push"' 'echo "$(git push)"'; do
+    bash_hook "$G" "$c"
+    [ "$(decision)" = ask ] || { echo "not asked: $c"; return 1; }
+  done
+  # all of the text is read
+  for c in "git commit -m 'Ask before git push'" "$(printf "git commit -F - <<'EOF'\ngit push is asked about\nEOF")"; do
+    bash_hook "$G" "$c"
+    [ "$(decision)" = ask ] || { echo "not asked: $c"; return 1; }
+  done
+  bash_hook "$G" 'grep -rn "git push" docs/'
+  [ "$(decision)" = none ]
+}
+
 @test "publish policy asks before gh api with -X POST" {
   with_policy '{"publishRequiresApproval": true}'
   bash_hook "$G" 'gh api -X POST repos/o/r/issues -f title=x'
@@ -329,4 +352,57 @@ setup() {
   [ -n "$(context)" ]
   bash_hook "$G" "Rscript-4.6.1 -e '1'"
   [ -z "$output" ]
+}
+
+@test "publish policy reads a push in an ssh script and a gh write after ;" {
+  with_policy '{"publishRequiresApproval": true}'
+  for c in "$(printf "ssh node bash -s <<'EOF'\ncd repo && git push\nEOF")" 'cd x;gh pr create --fill' \
+    "bash -c 'gh pr merge 3'"; do
+    bash_hook "$G" "$c"
+    [ "$(decision)" = ask ] || { echo "not asked: $c"; return 1; }
+  done
+  bash_hook "$G" 'git log --grep "git push"'
+  [ "$(decision)" = none ]
+}
+
+@test "publish policy reads a push after a backslash line break, gh -R, a path to gh and more scripts" {
+  with_policy '{"publishRequiresApproval": true}'
+  for c in "$(printf 'git push \\\n  origin main')" "$(printf 'gh api repos/o/r/issues \\\n  -f title=x')" \
+    'gh -R o/r pr create' 'gh --repo=o/r issue create' '/usr/bin/gh pr create --fill' \
+    "bash -eo pipefail -c 'git push'" "watch -n5 'gh pr create --fill'" "echo 'git push' | sudo bash"; do
+    bash_hook "$G" "$c"
+    [ "$(decision)" = ask ] || { echo "not asked: $c"; return 1; }
+  done
+}
+
+@test "publish policy reads watch --interval, flock --command, bash --rcfile, shell() and a quoted gh" {
+  with_policy '{"publishRequiresApproval": true}'
+  for c in "watch --interval 5 'git push'" "flock /tmp/x.lock --command 'git push'" \
+    "bash --rcfile x.rc -c 'git push'" "Rscript -e 'system (\"git push\")'" "Rscript -e 'shell(\"git push\")'" \
+    '"gh" pr create --fill'; do
+    bash_hook "$G" "$c"
+    [ "$(decision)" = ask ] || { echo "not asked: $c"; return 1; }
+  done
+  for c in 'grep -n "git" push.log' 'git commit -m "say \"git\" push"'; do
+    bash_hook "$G" "$c"
+    [ "$(decision)" = none ] || { echo "asked: $c"; return 1; }
+  done
+}
+
+@test "publish policy reads gh -Ro/r and an escaped or spaced system() quote" {
+  with_policy '{"publishRequiresApproval": true}'
+  for c in 'gh -Ro/r pr create' 'Rscript -e "system(\"git push\")"' "Rscript -e 'system( \"git push\")'"; do
+    bash_hook "$G" "$c"
+    [ "$(decision)" = ask ] || { echo "not asked: $c"; return 1; }
+  done
+}
+
+@test "publish policy reads a quoted gh or git after a prefix or NAME=value" {
+  with_policy '{"publishRequiresApproval": true}'
+  for c in 'GH_DEBUG=1 "gh" pr create --fill' 'sudo "git" push' '{ "git" push; }'; do
+    bash_hook "$G" "$c"
+    [ "$(decision)" = ask ] || { echo "not asked: $c"; return 1; }
+  done
+  bash_hook "$G" 'echo "gh" pr create'
+  [ "$(decision)" = none ]
 }

@@ -190,8 +190,14 @@ holds both files the r-project one is read):
 /r-project-core:project-policy
 ```
 
-The hooks read the first policy file in the repo root or a folder above it. Above
-the repo root, a file, link or `.claude` folder you do not own is skipped, and the
+The hooks read the first policy file in the repo root or a folder above it; a
+linked worktree with none of its own reads what its main checkout reads first (for
+a submodule, the checkout inside its superproject; for a submodule of a linked
+worktree, what that worktree reads). A separate clone is not a
+worktree: copy the policy file into it, unless a file in a folder above the clone
+covers it. Outside the repo -- the main
+checkout's file, or one above it or above the repo root -- a file, link or
+`.claude` folder you do not own is skipped, and the
 session start lists it, since in a shared folder such as `/tmp` or `/var/tmp` anyone
 could have written it. In a clone another user owns, git finds no repo until you
 run `git config --global --add safe.directory <path>`; until then the hooks take the
@@ -202,18 +208,19 @@ folder the session opened in as the repo root.
 | `rBinary` | non-blocking note when a bare `Rscript`/`R` is called |
 | `packageInstall: "renv"` | denies `install.packages`, `devtools::install*`, `remotes::install_*`, `BiocManager::install`, `pak::pak`/`pkg_install`/`local_install`, `Require::Install`, `setupProject()`, and a bare `renv::snapshot()` (`pak::local_install_dev_deps()` in a vanilla session stays allowed) |
 | `noAirFormat: true` | denies `air format` in this repo |
-| `publishRequiresApproval: true` | forces a permission prompt (even in auto mode) for `git push`; `gh` writes (`pr`/`issue` create, merge, comment, review, edit, ready, close; release, repo, gist, label, secret and variable changes; `workflow run`); `gh api` with a write method **or with `-f`/`-F`/`--input` and no method**, which gh sends as a POST; `gh extension install`; and MCP tools whose names say they write or run code |
+| `publishRequiresApproval: true` | forces a permission prompt (even in auto mode) for `git push` (also after git's global options, as in `git -C <dir> push`, after a backslash line break, in a heredoc, and in a `bash -c` (`--rcfile <file>` too), `ssh`, `watch` (`--interval 5` too), `flock -c` or `--command`, `git submodule foreach` or R `system(`/`shell(` script; a message that names a push asks too); `gh` writes (also after `-R` or `--repo`, as `/usr/bin/gh`, or as a quoted `"gh"` where a command starts, also after a prefix or `NAME=value`) (`pr`/`issue` create, merge, comment, review, edit, ready, close; release, repo, gist, label, secret and variable changes; `workflow run`); `gh api` with a write method **or with `-f`/`-F`/`--input` and no method**, which gh sends as a POST; `gh extension install`; and MCP tools whose names say they write or run code |
 | `controllerHosts` | denies heavy compute on those hosts unless dispatched over `ssh` |
-| `hostPatterns` | asks before a machine name (a whole word) reaches a commit message, a PR or issue body, release notes, the staged diff, or a tracked file (`AI_WORKFLOWS_HOST_PATTERNS` overrides it for one session) |
-| `forbiddenTerms` | asks before another client's or a reference project's name reaches anything this project publishes, as `hostPatterns` does for machines |
-| `privateTerms` | asks before this project's own names (project, study area, internal paths) reach another repo: an edit or commit in a package or fork, or a gh issue, PR or release elsewhere |
+| `hostPatterns` | asks before a machine name (a whole word) reaches a commit message, a PR or issue body, release notes, the staged diff, or a tracked file (`AI_WORKFLOWS_HOST_PATTERNS` overrides it for one session). With any of the three name lists set, a commit in a folder the guard cannot work out asks, since what it would record cannot be read |
+| `forbiddenTerms` | asks before another project's or client's name reaches anything this project publishes, as `hostPatterns` does for machines |
+| `privateTerms` | asks before this project's own names (project, study area, client, team, internal paths) reach a repo that is not its own: an edit or commit in a shared package or a fork, a gh issue, PR or release elsewhere, or a folder the guard cannot work out. Silent in its repo (the one holding the policy file, which a session in a module or package inside the project reads too, by any URL its `origin` pushes to, or the one it fetches from when it has no push URL) every worktree of it and every clone that pushes to it |
+| `ownRepos` | the project's own packages and modules, as `owner/name` (list a fork's upstream too when it also belongs to the project), or a bare name for that name under any owner, matched by the URLs a repo's `origin` pushes to; `privateTerms` stay silent there as well |
 | `longRunPatterns` | what the live-run interlock and session report watch for (`AI_WORKFLOWS_LONGRUN_PATTERNS` overrides it for one session) |
 | `heavyCommands` | overrides what counts as heavy for `controllerHosts`; each pattern matches anywhere in the command, as written |
 | `asciiExtensions` | which file types the ASCII guard covers (`AI_WORKFLOWS_ASCII_EXT` overrides it for one session) |
 
 **If the repo keeps infrastructure identity out of version control**, gitignore
 this file and commit a `.example` beside it -- `controllerHosts` and `hostPatterns`
-name real machines, and `forbiddenTerms` names other clients.
+name real machines, and `forbiddenTerms` names other projects and clients.
 
 ## Verify
 

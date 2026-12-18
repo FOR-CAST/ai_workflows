@@ -73,11 +73,16 @@ grep -Eq ' air +format[^;|&]*--exclude' <<<"$n" && \
 ## ----------------------------------------------------------- publishing ----
 if [ "$(policy_get '.publishRequiresApproval')" = "true" ]; then
   pub=""
-  grep -Eq " git +push$B" <<<"$n" && pub="git push"
-  grep -Eq " gh +(pr|issue) +(create|merge|comment|review|edit|ready|close|reopen|delete|transfer|lock|unlock)$B" <<<"$n" && pub="gh publish"
-  grep -Eq " gh +(release|repo|gist|label|secret|variable) +(create|edit|delete|upload|fork|rename|archive|set)$B" <<<"$n" && pub="gh publish"
-  grep -Eq " gh +(workflow +run|run +(rerun|cancel))$B" <<<"$n" && pub="gh remote run"
-  grep -Eq " gh +extension +(install|upgrade)$B" <<<"$n" && pub="gh extension install: third-party code"
+  # the whole line as text (git_text): a command after ; & | $( or a line break
+  # counts (a backslash line break joins its lines), and so does one a quote opens
+  # for a shell, ssh, watch or the like; git's global options and a path to git or
+  # gh are taken out (git -C <dir> push, /usr/bin/gh)
+  pn="$(git_text "$cmd")"
+  grep -Eq " git +push$B" <<<"$pn" && pub="git push"
+  grep -Eq " gh +(pr|issue) +(create|merge|comment|review|edit|ready|close|reopen|delete|transfer|lock|unlock)$B" <<<"$pn" && pub="gh publish"
+  grep -Eq " gh +(release|repo|gist|label|secret|variable) +(create|edit|delete|upload|fork|rename|archive|set)$B" <<<"$pn" && pub="gh publish"
+  grep -Eq " gh +(workflow +run|run +(rerun|cancel))$B" <<<"$pn" && pub="gh remote run"
+  grep -Eq " gh +extension +(install|upgrade)$B" <<<"$pn" && pub="gh extension install: third-party code"
   ## gh api writes: an explicit method other than GET, or request fields with no
   ## method at all -- gh then sends a POST, which is how review replies get posted.
   while IFS= read -r call; do
@@ -88,7 +93,7 @@ if [ "$(policy_get '.publishRequiresApproval')" = "true" ]; then
     elif grep -Eq ' (-f|-F|--field|--raw-field|--input)( |=|[^ -])' <<<"$call"; then
       pub="gh api POST (implied by request fields)"
     fi
-  done < <(printf '%s' "$n" | grep -Eo ' gh +api [^;|&]*')
+  done < <(printf '%s' "$pn" | grep -Eo ' gh +api [^;|&]*')
   if [ -n "$pub" ]; then
     ask_user "Publish check ($pub): this project requires your confirmation before anything leaves this machine (publishRequiresApproval). Review the command, then approve or deny."
   fi

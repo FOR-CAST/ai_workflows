@@ -209,6 +209,22 @@ format_hook() {
   [ "$(cat "$pkg/new.R")" = 'x = 1' ]
 }
 
+@test "air in a linked worktree reads the main checkout's policy" {
+  fake_air
+  air_project '{"noAirFormat": true}'
+  printf '.claude/\n' > "$CLAUDE_PROJECT_DIR/.gitignore"
+  git -C "$CLAUDE_PROJECT_DIR" add .gitignore air.toml
+  git -C "$CLAUDE_PROJECT_DIR" commit -qm init
+  wt="$BATS_TEST_TMPDIR/elsewhere/wt"
+  mkdir -p "$BATS_TEST_TMPDIR/elsewhere"
+  git -C "$CLAUDE_PROJECT_DIR" worktree add -q "$wt"
+  export CLAUDE_PROJECT_DIR="$wt"
+  printf 'x=1\n' > "$wt/new.R"
+  format_hook new.R
+  [ "$status" -eq 0 ]
+  [ "$(cat "$wt/new.R")" = 'x=1' ]
+}
+
 @test "a tracked file that was not air-clean at HEAD is left alone, and Claude is told" {
   fake_air
   air_project
