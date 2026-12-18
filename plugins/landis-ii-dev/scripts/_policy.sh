@@ -15,6 +15,11 @@
 # Every key is optional; an absent file means "no opinion", and only the
 # universally-safe guards stay active.
 
+# No git call a guard makes fetches a missing object: in a partial clone, a fetch
+# runs the remote's upload-pack command, which a repo's config can set, before
+# the user's prompt. git before 2.44 ignores this.
+export GIT_NO_LAZY_FETCH=1
+
 # Canonical repo root. Repos here are reachable under more than one path (parts of
 # ~/GitHub are symlinks into other directories), so identifying a repo by the raw
 # cwd string gives different answers depending on which path the session was opened

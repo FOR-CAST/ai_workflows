@@ -86,7 +86,8 @@ check_command() {
       c="${BASH_REMATCH[${#BASH_REMATCH[@]} - 1]}"
     done
     dir="$(git_dir_of "$go" "$cdir")"
-    c="${c# }"
+    # the subcommand, after every space before it (git  add, git -C .  add)
+    c="${c#"${c%%[! ]*}"}"
     g="$(git_dir "$dir")" || continue
     [ -n "$proj_git" ] || continue
     [ "$g" = "$proj_git" ] || module_of "$g" "$proj_git" || continue

@@ -1504,3 +1504,18 @@ CMD
     [ "$(decision)" = ask ] || { echo "not asked: $c"; return 1; }
   done
 }
+
+@test "a commit's index is read without fetching a missing object" {
+  v="$(git --version | awk '{ split($3, a, "."); print a[1] * 1000 + a[2] }')"
+  [ "$v" -ge 2044 ] || skip "git before 2.44 has no GIT_NO_LAZY_FETCH"
+  with_host_project
+  m="$BATS_TEST_TMPDIR/fetched"
+  git -C "$CLAUDE_PROJECT_DIR" config core.repositoryformatversion 1
+  git -C "$CLAUDE_PROJECT_DIR" config extensions.partialClone origin
+  git -C "$CLAUDE_PROJECT_DIR" config remote.origin.url "$BATS_TEST_TMPDIR"
+  git -C "$CLAUDE_PROJECT_DIR" config remote.origin.promisor true
+  git -C "$CLAUDE_PROJECT_DIR" config remote.origin.uploadpack "touch '$m'; false"
+  git -C "$CLAUDE_PROJECT_DIR" update-index --add --cacheinfo 100644,1111111111111111111111111111111111111111,gone.R
+  bash_hook "$(GUARD)" 'git commit -m x'
+  [ ! -e "$m" ]
+}

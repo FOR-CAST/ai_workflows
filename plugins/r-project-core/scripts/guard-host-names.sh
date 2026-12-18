@@ -59,7 +59,8 @@
 # handed to ssh is read as text. A commit in a folder that cannot
 # be worked out is asked about whatever its message: what it records cannot be read.
 #
-# git runs here with fsmonitor, textconv and external diff turned off, and it reads
+# git runs here with fsmonitor, textconv and external diff turned off, and fetches
+# no missing object (_policy.sh); it reads
 # the working tree, which runs the clean filters a repo's config sets, only in the
 # session's repo, the project's, and their submodules. In any other repo the files a
 # commit names are read directly (256 KiB of each, 200 files at most), and -a checks

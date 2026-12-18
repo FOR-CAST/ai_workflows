@@ -507,3 +507,16 @@ EOF"
     [ "$(decision)" = deny ] || { echo "not denied: $c"; return 1; }
   done
 }
+
+@test "a key added or committed with several spaces or a line break before the subcommand is caught" {
+  with_repo
+  pem 'OPENSSH PRIVATE KEY' "$CLAUDE_PROJECT_DIR/id_key"
+  for c in 'git  add id_key' "$(printf 'git\t\tadd id_key')" 'git -C .  add id_key' 'cd . &&  git  add id_key' \
+    "$(printf 'git -C . \\\n  add id_key')"; do
+    bash_hook "$(GUARD)" "$c"
+    [ "$(decision)" = deny ] || { echo "not denied: $c"; return 1; }
+  done
+  git -C "$CLAUDE_PROJECT_DIR" add id_key
+  bash_hook "$(GUARD)" 'git  commit -m x'
+  [ "$(decision)" = deny ]
+}

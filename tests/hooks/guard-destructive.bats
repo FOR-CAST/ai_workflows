@@ -244,3 +244,19 @@ setup() {
   bash_hook "$G" 'echo "git" reset --hard'
   [ "$(decision)" = none ]
 }
+
+@test "a git string another program runs is denied however its quote ends" {
+  for c in "Rscript -e 'system(\"git reset --hard\", intern = TRUE)'" \
+    "Rscript -e 'system(\"git checkout -- .\", intern = TRUE)'" \
+    "python3 -c 'import subprocess; subprocess.run(\"git checkout -- .\", shell=True)'" \
+    "$(printf "python3 <<'EOF'\nimport os\nos.system(\"git reset --hard\")\nEOF")" \
+    "$(printf "Rscript - <<'EOF'\nsystem(\"git restore :/\")\nEOF")"; do
+    bash_hook "$G" "$c"
+    [ "$(decision)" = deny ] || { echo "not denied: $c"; return 1; }
+  done
+  for c in "Rscript -e 'system(\"git restore .Rprofile\", intern = TRUE)'" 'git checkout -- ./R/fit.R' \
+    'git restore :/README.md'; do
+    bash_hook "$G" "$c"
+    [ "$(decision)" = none ] || { echo "denied: $c"; return 1; }
+  done
+}

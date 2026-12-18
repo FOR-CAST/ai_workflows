@@ -38,14 +38,22 @@ B='([^[:alnum:]_]|$)'
 G='(^|[^A-Za-z0-9_.-])'
 
 ## ---------- deny: destroys uncommitted work ----------
+reset_msg="BLOCKED: 'git reset --hard' irreversibly discards uncommitted work. Use 'git stash push -m <why>' (recoverable) or reset specific paths. If the user explicitly asked to throw the changes away, say so and ask them to run it themselves."
+tree_msg="BLOCKED: whole-tree checkout/restore discards every uncommitted edit. Restore named paths instead: 'git restore <path>'."
+# The text `git reset --hard` anywhere in the line, as on main, and `git checkout`
+# or `git restore` of . ./ or :/ (after -- or not) right before a quote, bracket
+# or comma: a git string another program runs matches however its quote ends
+# (system("git reset --hard", intern = TRUE), os.system("git checkout -- .") in a
+# heredoc). A tree followed by a space is left to the words below
+# (git restore . --staged only unstages).
+grep -Eq 'git +reset +--hard([^[:alnum:]_-]|$)' <<<"$n" && deny "$reset_msg"
+grep -Eq 'git +(checkout|restore)( +--)? +(\.|\./|:/)([^[:alnum:]_./ -]|$)' <<<"$n" && deny "$tree_msg"
 # --hard among the reset's words (git_args: -q --hard, HEAD~1 --hard, "--hard"),
 # or shortened as git accepts it (--h, --ha, --har)
 while IFS=$'\037' read -r -a ws; do
   for w in ${ws[@]+"${ws[@]:1}"}; do
     case "$w" in
-      --h | --ha | --har | --hard)
-        deny "BLOCKED: 'git reset --hard' irreversibly discards uncommitted work. Use 'git stash push -m <why>' (recoverable) or reset specific paths. If the user explicitly asked to throw the changes away, say so and ask them to run it themselves."
-        ;;
+      --h | --ha | --har | --hard) deny "$reset_msg" ;;
     esac
   done
 done < <(git_args "$G" reset "$n")
@@ -72,7 +80,7 @@ while IFS=$'\037' read -r -a ws; do
   done
   [ -n "$tree" ] || continue
   [ "$sub" = restore ] && [ -n "$staged" ] && [ -z "$wt" ] && continue
-  deny "BLOCKED: whole-tree checkout/restore discards every uncommitted edit. Restore named paths instead: 'git restore <path>'."
+  deny "$tree_msg"
 done < <(git_args "$G" 'checkout|restore' "$n")
 
 grep -Eq 'git +clean +([^;|&]*-[a-zA-Z]*f|[^;|&]*--force)' <<<"$n" && \
