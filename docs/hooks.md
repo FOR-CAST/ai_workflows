@@ -164,7 +164,14 @@ above itself, since a gitignored policy file exists only where it was written
 (`main_checkout`; for a submodule, the checkout its `core.worktree` names inside
 the superproject; for a submodule of a linked worktree, what that worktree reads). Outside the repo -- the main checkout's file, or one above it or
 above the repo root -- a file, link or `.claude` folder you do not own is skipped
-(`owned_by_me`), and the session start lists it. `walk_commands` splits a command
+(`owned_by_me`), and the session start lists it. No git call a guard
+makes takes a folder that is itself a git directory, found by searching up from a
+folder, for a repository (`safe.bareRepository=explicit`, set through
+`GIT_CONFIG_COUNT`; git 2.38 or later): a clone can write a folder's `HEAD`, `config`
+and `index` as plain files, and that config's filters and fsmonitor command would
+otherwise run before you see the command. A bare repository the session opens in is
+still read, with `--git-dir`. The project's repo is the one git finds from the policy
+file's folder (`policy_repo`). `walk_commands` splits a command
 line into its commands and follows `cd`, `pushd` and `popd` (inside `$( )` and a
 `bash -c` script too, and in a `watch`, `flock -c` or `system(...)` script), so
 guard-host-names and guard-credentials agree on where each git command runs; a

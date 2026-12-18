@@ -112,3 +112,32 @@ teardown() {
   [ "$status" -eq 0 ]
   [[ "$output" != *"no longer read"* ]]
 }
+
+@test "a session in a folder of a git-directory lookalike runs none of its filters" {
+  in_git_dir_lookalike ''
+  export CLAUDE_PROJECT_DIR="$E/plain"
+  mkdir -p "$CLAUDE_PROJECT_DIR"
+  run "$G" </dev/null
+  [ "$status" -eq 0 ]
+  [ ! -e "$BATS_TEST_TMPDIR/ran" ]
+  ! echo "$output" | grep -q '^Git: branch'
+}
+
+@test "a session opened in a bare repository reports its branch" {
+  B="$BATS_TEST_TMPDIR/hub.git"
+  git init -q --bare "$B"
+  export CLAUDE_PROJECT_DIR="$B"
+  run "$G" </dev/null
+  [ "$status" -eq 0 ]
+  echo "$output" | grep -q '^Git: branch'
+}
+
+
+@test "a session opened in a git-directory lookalike runs none of its filters" {
+  in_git_dir_lookalike ''
+  export CLAUDE_PROJECT_DIR="$E"
+  run "$G" </dev/null
+  [ "$status" -eq 0 ]
+  [ ! -e "$BATS_TEST_TMPDIR/ran" ]
+  ! echo "$output" | grep -q '^Git: branch'
+}

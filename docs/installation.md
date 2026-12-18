@@ -4,6 +4,8 @@
 
 The hooks are bash scripts. They need `bash`, `git` and `jq` on the `PATH`; without
 `jq` every r-project-core guard allows everything, and the session report says so.
+With git before 2.38 the guards can take a folder that a clone wrote as a git
+directory for a repository, and run its filters before you see a command.
 They are tested on Ubuntu 24.04 and 26.04 and on macOS. On Windows, run Claude Code
 inside WSL2; native Windows is not supported. The `landis-ii-dev` scripts are
 written to run under the bash of Git for Windows (Git Bash) but have not been tested

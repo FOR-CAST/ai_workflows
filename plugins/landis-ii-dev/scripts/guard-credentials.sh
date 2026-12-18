@@ -27,11 +27,13 @@
 #    module inside the project reads that file, when you own it), and their
 #    submodules are scanned: an index read runs a repository's core.fsmonitor
 #    command, and `ls-files -m` its clean filters, and this runs before the user
-#    sees the command. Every git call here also turns fsmonitor off. The folder a
-#    git command works in follows cd, pushd and popd before it, and git's -C,
-#    --work-tree and --git-dir; a bash -c script, an eval, a watch, a flock -c, the
-#    system() or shell() of an Rscript -e or python -c, and a $( ) are walked as
-#    commands, an ssh command is not (walk_commands, git_dir_of).
+#    sees the command. A folder that is itself a git directory, which a clone can
+#    write, is not taken for a repository (_policy.sh), and every git call here turns
+#    fsmonitor off. The folder a git command works in follows cd, pushd and popd
+#    before it, and git's -C, --work-tree and --git-dir; a bash -c script, an eval,
+#    a watch, a flock -c, the system() or shell() of an Rscript -e or python -c, and
+#    a $( ) are walked as commands, an ssh command is not (walk_commands,
+#    git_dir_of).
 #
 # A tripwire against accidental exposure, not a boundary: a command that reaches the
 # file without naming it (a variable, a script file, a copy made earlier) passes. For
@@ -59,24 +61,30 @@ MAX=1048576 # keys are small; read at most this much of each file
 has_key() { grep -Eq -e "$KEY_RE" < <(head -c "$MAX" 2>/dev/null); }
 
 # the project's git directory, and the git directory of a repository a call names;
-# rev-parse reads no index, so it runs no fsmonitor
+# rev-parse reads no index, so it runs no fsmonitor. A folder that is itself a git
+# directory counts only when git reports it bare, as a bare repo the session opened
+# in is: it has no working tree, so no filter or fsmonitor of its runs.
 git_dir() {
   local d
-  d="$(git -C "$1" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || return 1
+  d="$(git -C "$1" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || {
+    [ "$(git --git-dir="$1" rev-parse --is-bare-repository 2>/dev/null)" = true ] &&
+      d="$(git --git-dir="$1" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)"
+  } || return 1
   readlink -f "$d" 2>/dev/null || printf '%s' "$d"
 }
 proj_git="$(git_dir "$(repo_root)")" || proj_git=""
 G=(git -c core.fsmonitor=false)
 
 # scanned <git dir>: a repo whose files are checked: the session's, the one that
-# holds the policy file (pol_git, looked up at the first git add or commit; a file
-# above the repo is read only if it is yours), or a submodule of either.
+# holds the policy file (pol_git from policy_repo, looked up at the first git add or
+# commit; a file above the repo is read only if it is yours), or a submodule of
+# either.
 pol_git="" pol_done=""
 scanned() {
-  local r pf
+  local r pd
   if [ -z "$pol_done" ]; then
     pol_done=1
-    pf="$(policy_file)" && pol_git="$(git_dir "$(dirname "$(dirname "$pf")")")" || pol_git=""
+    pd="$(policy_repo)" && pol_git="$(git_dir "$pd")" || pol_git=""
   fi
   for r in "$proj_git" "$pol_git"; do
     [ -n "$r" ] || continue

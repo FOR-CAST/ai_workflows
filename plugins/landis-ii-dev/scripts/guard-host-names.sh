@@ -125,10 +125,11 @@ proj="$(repo_root)"
 own="$(policy_list '.ownRepos' | tr '[:upper:]' '[:lower:]')"
 
 # repo_key <dir>: the git directory every worktree of the repo holding <dir> shares,
-# as a canonical path. A submodule or a separate clone has its own.
+# as a canonical path. A submodule or a separate clone has its own. A folder that is
+# itself a git directory is not a repository here (git_top).
 repo_key() {
   local top c
-  top="$(git -C "$1" rev-parse --show-toplevel 2>/dev/null)" || return 1
+  top="$(git_top "$1")" || return 1
   c="$(git -C "$top" rev-parse --git-common-dir 2>/dev/null)" || return 1
   case "$c" in /*) ;; *) c="$top/$c" ;; esac
   (cd "$c" 2>/dev/null && pwd -P)
@@ -222,18 +223,17 @@ own_repo() {
   return 1
 }
 
-# The project's repo: the one holding the policy file. A session opened in a repo
-# inside the project -- a module, a package -- reads the project's policy from
-# above its own root, and that repo is then one of the project's only if ownRepos
-# lists it. With no policy file in a repo, the session's repo. proj_key, the URLs
-# its origin pushes to (proj_slugs) and, without an origin, mine (its folder's
-# name) identify it.
+# The project's repo: the one holding the policy file (policy_repo). A session
+# opened in a repo inside the project -- a module, a package -- reads the project's
+# policy from above its own root, and that repo is then one of the project's only
+# if ownRepos lists it. With no policy file in a repo, the session's repo.
+# proj_key, the URLs its origin pushes to (proj_slugs) and, without an origin, mine
+# (its folder's name) identify it.
 proj_key="$(repo_key "$proj" || true)"
 proj_slugs="$(origin_slugs "$proj")"
 mine="$(repo_slug "$proj")"
 sess_key="$proj_key"
-if pf="$(policy_file)"; then
-  pd="$(dirname "$(dirname "$pf")")"
+if pd="$(policy_repo)"; then
   k="$(repo_key "$pd" || true)"
   if [ -n "$k" ] && [ "$k" != "$proj_key" ]; then
     proj_key="$k"

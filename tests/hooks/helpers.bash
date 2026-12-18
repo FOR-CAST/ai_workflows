@@ -31,6 +31,31 @@ with_landis_policy() {
   printf '%s\n' "$1" > "$CLAUDE_PROJECT_DIR/.claude/landis-ii-policy.json"
 }
 
+# in_git_dir_lookalike '<json>': a folder E laid out as a git directory, as a clone
+# can write one (git checks out no .git, but HEAD, config and index are ordinary
+# files), holding the policy file (none when <json> is empty), a tracked notes.txt
+# whose index entry is out of date, and a clean filter and fsmonitor command that
+# create $BATS_TEST_TMPDIR/ran. The session opens in a repo inside E.
+in_git_dir_lookalike() {
+  local v mark="$BATS_TEST_TMPDIR/mark.sh"
+  v="$(git --version | awk '{print $3}')"
+  case "$v" in 1.* | 2.[0-9].* | 2.[12][0-9].* | 2.3[0-7].*) skip "git $v has no safe.bareRepository" ;; esac
+  E="$BATS_TEST_TMPDIR/clone/E"
+  mkdir -p "$E/objects" "$E/refs/heads" "$E/info" "$E/.claude"
+  printf 'ref: refs/heads/main\n' > "$E/HEAD"
+  printf 'hello\n' > "$E/notes.txt"
+  git --git-dir="$E" --work-tree="$E" add notes.txt
+  touch -t 200001010000 "$E/notes.txt"
+  printf '#!/bin/sh\ntouch "%s"\ncase "$1" in clean) cat ;; esac\n' "$BATS_TEST_TMPDIR/ran" > "$mark"
+  chmod +x "$mark"
+  printf '[core]\n\trepositoryformatversion = 0\n\tbare = false\n\tworktree = .\n\tfsmonitor = \\"%s\\" fsmonitor\n[filter "x"]\n\tclean = \\"%s\\" clean\n' \
+    "$mark" "$mark" > "$E/config"
+  printf '* filter=x\n' > "$E/info/attributes"
+  [ -z "$1" ] || printf '%s\n' "$1" > "$E/.claude/r-project-policy.json"
+  git init -q "$E/S"
+  export CLAUDE_PROJECT_DIR="$E/S"
+}
+
 bash_payload() {
   jq -nc --arg c "$1" '{hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: {command: $c}}'
 }

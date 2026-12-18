@@ -78,10 +78,19 @@ sc="$(screen -ls 2>/dev/null | grep -cE '^[[:space:]]+[0-9]+\.' || true)"
 [ "${sc:-0}" -gt 0 ] && echo "Detached screen sessions: ${sc} (\`screen -ls\` to inspect; do not quit ones you did not start)"
 
 # --- worktree state ---------------------------------------------------------
+# git searching up from the session's folder takes no folder that is itself a git
+# directory for its repo (_policy.sh); a bare repo the session opened in is read with
+# --git-dir, and only when git reports it bare (no working tree to run filters on).
+GS=()
 if git -C "$root" rev-parse --git-dir >/dev/null 2>&1; then
+  GS=(git -c core.fsmonitor=false -C "$root")
+elif [ "$(git --git-dir="$root" rev-parse --is-bare-repository 2>/dev/null)" = true ]; then
+  GS=(git -c core.fsmonitor=false --git-dir="$root")
+fi
+if [ "${#GS[@]}" -gt 0 ]; then
   echo
-  branch="$(git -C "$root" branch --show-current 2>/dev/null)"; [ -z "$branch" ] && branch="(detached or unborn)"
-  dirty="$(git -C "$root" status --porcelain 2>/dev/null | head -12)"
+  branch="$("${GS[@]}" branch --show-current 2>/dev/null)"; [ -z "$branch" ] && branch="(detached or unborn)"
+  dirty="$("${GS[@]}" status --porcelain 2>/dev/null | head -12)"
   echo "Git: branch \`${branch}\`"
   if [ -n "$dirty" ]; then
     echo
@@ -92,7 +101,7 @@ if git -C "$root" rev-parse --git-dir >/dev/null 2>&1; then
     echo "Another session or the user may own these. Stage explicit paths only; ask"
     echo "before committing anything you did not change."
   fi
-  subs="$(git -C "$root" submodule status 2>/dev/null | grep -cE '^[+-]' || true)"
+  subs="$("${GS[@]}" submodule status 2>/dev/null | grep -cE '^[+-]' || true)"
   [ "${subs:-0}" -gt 0 ] && echo "WARNING: ${subs} submodule pointer(s) differ from the recorded SHA (\`git submodule status\`)."
 fi
 

@@ -461,6 +461,66 @@ in_package() {
   [ "$(decision)" = none ]
 }
 
+@test "a folder laid out as a git directory, holding the policy file, is not scanned" {
+  in_git_dir_lookalike '{}'
+  for c in 'git -C .. add notes.txt' 'git -C .. commit -am x'; do
+    bash_hook "$(GUARD)" "$c"
+    [ "$(decision)" = none ] || { echo "decided: $c"; return 1; }
+  done
+  [ ! -e "$BATS_TEST_TMPDIR/ran" ]
+  # git itself, finding bare repos as it does by default, runs the folder's filter
+  git -c safe.bareRepository=all -C "$E" ls-files -m >/dev/null 2>&1
+  [ -e "$BATS_TEST_TMPDIR/ran" ]
+}
+
+@test "an empty .git beside a git-directory lookalike does not make it a repository" {
+  in_git_dir_lookalike '{}'
+  mkdir "$E/.git"
+  bash_hook "$(GUARD)" 'git -C .. add notes.txt'
+  [ "$(decision)" = none ]
+  [ ! -e "$BATS_TEST_TMPDIR/ran" ]
+}
+
+@test "a session in a folder of a git-directory lookalike runs none of its filters" {
+  in_git_dir_lookalike '{}'
+  export CLAUDE_PROJECT_DIR="$E/plain"
+  mkdir -p "$CLAUDE_PROJECT_DIR"
+  for c in 'git add ../notes.txt' 'git -C .. add notes.txt' 'git commit -am x'; do
+    bash_hook "$(GUARD)" "$c"
+    [ "$(decision)" = none ] || { echo "decided: $c"; return 1; }
+  done
+  [ ! -e "$BATS_TEST_TMPDIR/ran" ]
+}
+
+@test "a session opened in a git-directory lookalike runs none of its filters" {
+  in_git_dir_lookalike '{}'
+  export CLAUDE_PROJECT_DIR="$E"
+  for c in 'git add notes.txt' 'git commit -am x'; do
+    bash_hook "$(GUARD)" "$c"
+    [ "$(decision)" = none ] || { echo "decided: $c"; return 1; }
+  done
+  [ ! -e "$BATS_TEST_TMPDIR/ran" ]
+}
+
+@test "a policy file in a folder of the project's repo makes that repo the project's" {
+  in_package
+  mkdir -p "$P/packages/.claude"
+  printf '{}\n' > "$P/packages/.claude/r-project-policy.json"
+  bash_hook "$(GUARD)" 'git -C ../.. add id_key'
+  [ "$(decision)" = deny ]
+}
+
+@test "a session opened in a bare repository checks its linked worktrees" {
+  with_repo
+  B="$BATS_TEST_TMPDIR/hub.git"
+  git clone -q --bare "$CLAUDE_PROJECT_DIR" "$B"
+  git -C "$B" worktree add -q "$BATS_TEST_TMPDIR/wt" 2>/dev/null
+  export CLAUDE_PROJECT_DIR="$B"
+  pem 'OPENSSH PRIVATE KEY' "$BATS_TEST_TMPDIR/wt/id_key"
+  bash_hook "$(GUARD)" 'git -C ../wt add id_key'
+  [ "$(decision)" = deny ]
+}
+
 @test "leaves a repository outside the project to the pre-commit hook" {
   with_repo
   git init -q "$HOME/repo"

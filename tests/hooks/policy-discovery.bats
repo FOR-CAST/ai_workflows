@@ -311,3 +311,34 @@ sub_project() {
   hook "$CORE/guard-policy.sh" "$(bash_payload 'air format .')"
   [[ "$(reason)" == *"/landis-project/.claude/landis-ii-policy.json"* ]]
 }
+
+@test "git_top refuses a folder that is itself a git directory, and finds a repo above a folder" {
+  in_git_dir_lookalike '{}'
+  run bash -c 'source "$1" && git_top "$2"' _ "$CORE/_policy.sh" "$E"
+  [ "$status" -ne 0 ]
+  [ -z "$output" ]
+  mkdir -p "$E/S/sub"
+  run bash -c 'source "$1" && git_top "$2"' _ "$CORE/_policy.sh" "$E/S/sub"
+  [ "$status" -eq 0 ]
+  [ "$output" = "$(git -C "$E/S" rev-parse --show-toplevel)" ]
+}
+
+@test "policy_repo is the repo holding the policy file's folder, and no git-directory lookalike" {
+  in_git_dir_lookalike '{}'
+  run bash -c 'source "$1" && policy_repo' _ "$CORE/_policy.sh"
+  [ "$status" -ne 0 ]
+  [ -z "$output" ]
+  up_project
+  printf '{}\n' > "$BATS_TEST_TMPDIR/up/.claude/r-project-policy.json"
+  git -C "$BATS_TEST_TMPDIR/up" init -q
+  run bash -c 'source "$1" && policy_repo' _ "$CORE/_policy.sh"
+  [ "$status" -eq 0 ]
+  [ "$output" = "$(git -C "$BATS_TEST_TMPDIR/up" rev-parse --show-toplevel)" ]
+}
+
+@test "the guards' git refuses bare repos found by search, and keeps config already in the environment" {
+  run env GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.probe GIT_CONFIG_VALUE_0=kept \
+    bash -c 'source "$1" && git config core.probe && git config safe.bareRepository' _ "$CORE/_policy.sh"
+  [ "$status" -eq 0 ]
+  [ "$output" = "$(printf 'kept\nexplicit')" ]
+}
