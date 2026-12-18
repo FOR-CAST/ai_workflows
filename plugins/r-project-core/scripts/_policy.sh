@@ -776,7 +776,7 @@ WK_KW="(([{]|!|if|then|else|elif|do|while|until) +)*"
 WK_CD="^ *[(]? *$WK_KW(cd|pushd)( +-[LPe@]+)*( +--)?( +$WK_WORD)?$WK_REDIR *\$"
 WK_POPD="^ *[(]? *${WK_KW}popd( +[-+][0-9]+)?$WK_REDIR *\$"
 WK_SET="^ *(export +)?([A-Za-z_][A-Za-z0-9_]*)=($WK_WORD|\"?[\$][(].*[)]\"?)? *\$"
-WK_GO="^ *(-C|-c|--git-dir|--work-tree|--namespace|--config-env|--super-prefix)(=| +)$WK_WORD( .*|)\$"
+WK_GO="^ *(-C|-c|--git-dir|--work-tree|--namespace|--config-env|--super-prefix)(=| +)$WK_WORD( .*)?\$"
 WK_SKIP='^ *[^ ]+(.*)$'
 WK_NL='
 '
