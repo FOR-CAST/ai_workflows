@@ -1098,7 +1098,8 @@ with_terms_project() {
 
 @test "reads a message from a heredoc, and not the commands after it" {
   with_host_project
-  cmd="$(cat <<'CMD'
+  # read, not $(cat <<'CMD' ...): bash 3.2 cannot parse a heredoc inside $( )
+  IFS= read -r -d '' cmd <<'CMD' || true
 git commit -q -F - -- code.R <<'EOF'
 Label the area figure's lines
 
@@ -1106,25 +1107,25 @@ Measured on nodeone.
 EOF
 git log --oneline -1
 CMD
-)"
+  cmd="${cmd%?}"
   bash_hook "$(GUARD)" "$cmd"
   [ "$(decision)" = ask ]
-  cmd="$(cat <<'CMD'
+  IFS= read -r -d '' cmd <<'CMD' || true
 git commit -m "$(cat <<'EOF'
 Label the figure's lines; measured on nodeone
 EOF
 )"
 CMD
-)"
+  cmd="${cmd%?}"
   bash_hook "$(GUARD)" "$cmd"
   [ "$(decision)" = ask ]
-  cmd="$(cat <<'CMD'
+  IFS= read -r -d '' cmd <<'CMD' || true
 git commit -q -F - -- code.R <<'EOF'
 Label the area figure's lines
 EOF
 scp b.bundle nodeone:/var/tmp/; ssh nodetwo "git fetch"
 CMD
-)"
+  cmd="${cmd%?}"
   bash_hook "$(GUARD)" "$cmd"
   [ "$(decision)" = none ]
 }

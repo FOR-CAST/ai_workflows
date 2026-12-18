@@ -261,7 +261,7 @@ sub_project() {
     printf '%s\n' '{"noAirFormat": true}' > "$r/modules/.claude/r-project-policy.json"
     export CLAUDE_PROJECT_DIR="$r/modules/mod"
     run bash -c 'source "$1" && policy_file' _ "$CORE/_policy.sh"
-    [[ "$output" == "$r/modules/.claude/r-project-policy.json" ]] || { echo "in $r: $output"; return 1; }
+    [[ "$output" == */"${r##*/}"/modules/.claude/r-project-policy.json ]] || { echo "in $r: $output"; return 1; }
   done
 }
 

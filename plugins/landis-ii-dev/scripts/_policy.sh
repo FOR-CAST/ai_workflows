@@ -1513,7 +1513,10 @@ inner_scripts() {
 # `git -C <dir> add -A` reads as `git add -A`; and git stage, git's other name for
 # add, reads as git add. It starts and ends with a space.
 git_text() {
-  local t="${1//$'\\\n'/ }" pipe=""
+  # a quoted variable as the pattern: bash 3.2 reads the backslash of $'\\\n' in a
+  # pattern as an escape, and would join no lines
+  local bn=$'\\\n' t pipe=""
+  t=${1//"$bn"/ }
   t="${t//$'\n'/$'\036\n'}"
   local re='\|[[:space:]]*(sudo([[:space:]]+-[a-zA-Z]+([[:space:]]+[a-z_][a-z0-9_-]*)?)*[[:space:]]+)?(env[[:space:]]+)?([^[:space:]]*/)?(ba|z|da|k)?sh([[:space:]]|$)'
   [[ $t =~ $re ]] && pipe="s#( )([\$]?['\"])(git|gh) #\1\2 \3 #g"

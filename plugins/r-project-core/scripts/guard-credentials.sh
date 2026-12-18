@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# shellcheck disable=SC2317  # check_command, and what it calls, run from walk_commands by name
+# shellcheck disable=SC2317,SC2329  # check_command, and what it calls, run from walk_commands by name
 # PreToolUse(Bash): keep credential files out of the transcript and out of git.
 #
 # 1. Reading. A Read() deny rule in Claude Code settings stops the Read tool, the
@@ -68,7 +68,7 @@ G=(git -c core.fsmonitor=false)
 
 # git's global options before add or commit, handed to git_dir_of: -C,
 # --work-tree and --git-dir move the folder; the rest are passed over.
-re_opt="^ +(-[Cc]|--(git-dir|work-tree|namespace|config-env|super-prefix))( +|=)$GIT_W( .*|)\$"
+re_opt="^ +(-[Cc]|--(git-dir|work-tree|namespace|config-env|super-prefix))( +|=)$GIT_W( .*)?\$"
 re_flag="^ +(--[a-z][a-z-]*(=$GIT_W)?|-[pP])( .*)\$"
 
 keys=""
