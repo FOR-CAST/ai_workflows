@@ -976,8 +976,13 @@ with_terms_project() {
   rm "$CLAUDE_PROJECT_DIR/blob.bin"
   mkfifo "$BATS_TEST_TMPDIR/fifo"
   ln -s "$BATS_TEST_TMPDIR/fifo" "$CLAUDE_PROJECT_DIR/pipe.txt"
-  run timeout 20 "$(GUARD)" <<<"$(bash_payload "git add pipe.txt && git commit -m 'add pipe'")"
-  [ "$status" -eq 0 ]
+  # the guard must not block on the FIFO; macOS has no timeout(1), so wait here
+  bash_payload "git add pipe.txt && git commit -m 'add pipe'" >"$BATS_TEST_TMPDIR/payload"
+  "$(GUARD)" <"$BATS_TEST_TMPDIR/payload" >/dev/null 2>&1 &
+  pid=$!
+  for _ in $(seq 40); do kill -0 "$pid" 2>/dev/null || break; sleep 0.5; done
+  if kill -0 "$pid" 2>/dev/null; then kill "$pid"; echo "the guard blocked on the FIFO"; return 1; fi
+  wait "$pid"
 }
 
 @test "a submodule of a linked worktree is read like the same submodule in place" {
