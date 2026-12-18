@@ -22,11 +22,13 @@
 #    service-account key is denied. Always on: no project wants either in git, and a
 #    file name or .gitignore rule does not stop a renamed copy or `git add -f`. A
 #    `git commit <paths>` that bypasses the index is not covered; a pre-commit hook
-#    is (the project-config-layout skill ships one). Only the project's own repository
-#    and its submodules are scanned: an index read runs a repository's core.fsmonitor
-#    command, and `ls-files -m` its clean filters, and this runs before the user sees
-#    the command. Every git call here also turns fsmonitor off. The folder a git
-#    command works in follows cd, pushd and popd before it, and git's -C,
+#    is (the project-config-layout skill ships one). Only the session's repository,
+#    the one that holds the project's policy file (a session opened in a package or
+#    module inside the project reads that file, when you own it), and their
+#    submodules are scanned: an index read runs a repository's core.fsmonitor
+#    command, and `ls-files -m` its clean filters, and this runs before the user
+#    sees the command. Every git call here also turns fsmonitor off. The folder a
+#    git command works in follows cd, pushd and popd before it, and git's -C,
 #    --work-tree and --git-dir; a bash -c script, an eval, a watch, a flock -c, the
 #    system() or shell() of an Rscript -e or python -c, and a $( ) are walked as
 #    commands, an ssh command is not (walk_commands, git_dir_of).
@@ -66,6 +68,23 @@ git_dir() {
 proj_git="$(git_dir "$(repo_root)")" || proj_git=""
 G=(git -c core.fsmonitor=false)
 
+# scanned <git dir>: a repo whose files are checked: the session's, the one that
+# holds the policy file (pol_git, looked up at the first git add or commit; a file
+# above the repo is read only if it is yours), or a submodule of either.
+pol_git="" pol_done=""
+scanned() {
+  local r pf
+  if [ -z "$pol_done" ]; then
+    pol_done=1
+    pf="$(policy_file)" && pol_git="$(git_dir "$(dirname "$(dirname "$pf")")")" || pol_git=""
+  fi
+  for r in "$proj_git" "$pol_git"; do
+    [ -n "$r" ] || continue
+    [ "$1" = "$r" ] || module_of "$1" "$r" && return 0
+  done
+  return 1
+}
+
 # git's global options before add or commit, handed to git_dir_of: -C,
 # --work-tree and --git-dir move the folder; the rest are passed over.
 re_opt="^ +(-[Cc]|--(git-dir|work-tree|namespace|config-env|super-prefix))( +|=)$GIT_W( .*)?\$"
@@ -89,8 +108,7 @@ check_command() {
     # the subcommand, after every space before it (git  add, git -C .  add)
     c="${c#"${c%%[! ]*}"}"
     g="$(git_dir "$dir")" || continue
-    [ -n "$proj_git" ] || continue
-    [ "$g" = "$proj_git" ] || module_of "$g" "$proj_git" || continue
+    scanned "$g" || continue
     # git stage is git's other name for git add
     case "$c" in stage*) c="add${c#stage}" ;; esac
 
