@@ -116,7 +116,8 @@ machine has no key, or the file is not shared with the service account.
   tracks (the scan sees the LFS pointer, and the content goes to LFS storage).
 - **In a Claude session**, r-project-core's `guard-credentials.sh` refuses a
   `git add` or `git commit` whose files hold a key, before anything is staged, in the
-  project's repository and its submodules.
+  session's repository, the project's (the one holding the policy file, when the
+  session opens in a package inside it and you own the file) and their submodules.
 - **On GitHub**, secret scanning and push protection are free on public
   repositories only.
 

@@ -394,6 +394,133 @@ EOF"
   [ "$(decision)" = deny ]
 }
 
+# in_package [policy]: the project carries a package as a submodule at packages/pkg,
+# and the session opens in it; with "policy", the project holds the policy file.
+in_package() {
+  with_repo
+  P="$CLAUDE_PROJECT_DIR"
+  if [ "${1:-}" = policy ]; then
+    mkdir -p "$P/.claude"
+    printf '{}\n' > "$P/.claude/r-project-policy.json"
+  fi
+  M="$BATS_TEST_TMPDIR/pkg"
+  git init -q "$M"
+  git -C "$M" config user.email t@example.com
+  git -C "$M" config user.name Test
+  printf 'y <- 1\n' > "$M/m.R"
+  git -C "$M" add m.R
+  git -C "$M" commit -qm init
+  git -C "$P" -c protocol.file.allow=always submodule add -q "$M" packages/pkg 2>/dev/null
+  git -C "$P" commit -qm "add pkg"
+  export CLAUDE_PROJECT_DIR="$P/packages/pkg"
+  pem 'OPENSSH PRIVATE KEY' "$P/id_key"
+}
+
+@test "a session in a package checks the repo that holds the policy file" {
+  in_package policy
+  for c in 'git -C ../.. add id_key' 'cd ../.. && git add id_key' "git -C $P stage id_key"; do
+    bash_hook "$(GUARD)" "$c"
+    [ "$(decision)" = deny ] || { echo "not denied: $c"; return 1; }
+  done
+  git -C "$P" add id_key
+  bash_hook "$(GUARD)" 'git -C ../.. commit -m x'
+  [ "$(decision)" = deny ]
+  # another package of the project, carried as a submodule beside this one
+  git -C "$P" reset -q id_key
+  git -C "$P" -c protocol.file.allow=always submodule add -q "$M" packages/other 2>/dev/null
+  pem 'OPENSSH PRIVATE KEY' "$P/packages/other/k.pem"
+  bash_hook "$(GUARD)" 'git -C ../other add k.pem'
+  [ "$(decision)" = deny ]
+}
+
+@test "without a policy file, a session in a package leaves the repo above it alone" {
+  in_package
+  bash_hook "$(GUARD)" 'git -C ../.. add id_key'
+  [ "$(decision)" = none ]
+}
+
+@test "a session in a package of a linked worktree checks the main checkout's policy repo" {
+  in_package policy
+  W="$BATS_TEST_TMPDIR/wt"
+  git -C "$P" worktree add -q "$W" 2>/dev/null
+  git -C "$W" -c protocol.file.allow=always submodule update --init -q 2>/dev/null
+  export CLAUDE_PROJECT_DIR="$W/packages/pkg"
+  pem 'OPENSSH PRIVATE KEY' "$W/id_key"
+  for c in 'git -C ../.. add id_key' "git -C $P add id_key"; do
+    bash_hook "$(GUARD)" "$c"
+    [ "$(decision)" = deny ] || { echo "not denied: $c"; return 1; }
+  done
+}
+
+@test "a policy file above the package that you do not own adds no repo" {
+  [ "$(id -u)" -ne 0 ] || skip "root owns every file"
+  in_package
+  mkdir -p "$P/.claude"
+  ln -sf /etc/passwd "$P/.claude/r-project-policy.json"
+  bash_hook "$(GUARD)" 'git -C ../.. add id_key'
+  [ "$(decision)" = none ]
+}
+
+@test "a folder laid out as a git directory, holding the policy file, is not scanned" {
+  in_git_dir_lookalike '{}'
+  for c in 'git -C .. add notes.txt' 'git -C .. commit -am x'; do
+    bash_hook "$(GUARD)" "$c"
+    [ "$(decision)" = none ] || { echo "decided: $c"; return 1; }
+  done
+  [ ! -e "$BATS_TEST_TMPDIR/ran" ]
+  # git itself, finding bare repos as it does by default, runs the folder's filter
+  git -c safe.bareRepository=all -C "$E" ls-files -m >/dev/null 2>&1
+  [ -e "$BATS_TEST_TMPDIR/ran" ]
+}
+
+@test "an empty .git beside a git-directory lookalike does not make it a repository" {
+  in_git_dir_lookalike '{}'
+  mkdir "$E/.git"
+  bash_hook "$(GUARD)" 'git -C .. add notes.txt'
+  [ "$(decision)" = none ]
+  [ ! -e "$BATS_TEST_TMPDIR/ran" ]
+}
+
+@test "a session in a folder of a git-directory lookalike runs none of its filters" {
+  in_git_dir_lookalike '{}'
+  export CLAUDE_PROJECT_DIR="$E/plain"
+  mkdir -p "$CLAUDE_PROJECT_DIR"
+  for c in 'git add ../notes.txt' 'git -C .. add notes.txt' 'git commit -am x'; do
+    bash_hook "$(GUARD)" "$c"
+    [ "$(decision)" = none ] || { echo "decided: $c"; return 1; }
+  done
+  [ ! -e "$BATS_TEST_TMPDIR/ran" ]
+}
+
+@test "a session opened in a git-directory lookalike runs none of its filters" {
+  in_git_dir_lookalike '{}'
+  export CLAUDE_PROJECT_DIR="$E"
+  for c in 'git add notes.txt' 'git commit -am x'; do
+    bash_hook "$(GUARD)" "$c"
+    [ "$(decision)" = none ] || { echo "decided: $c"; return 1; }
+  done
+  [ ! -e "$BATS_TEST_TMPDIR/ran" ]
+}
+
+@test "a policy file in a folder of the project's repo makes that repo the project's" {
+  in_package
+  mkdir -p "$P/packages/.claude"
+  printf '{}\n' > "$P/packages/.claude/r-project-policy.json"
+  bash_hook "$(GUARD)" 'git -C ../.. add id_key'
+  [ "$(decision)" = deny ]
+}
+
+@test "a session opened in a bare repository checks its linked worktrees" {
+  with_repo
+  B="$BATS_TEST_TMPDIR/hub.git"
+  git clone -q --bare "$CLAUDE_PROJECT_DIR" "$B"
+  git -C "$B" worktree add -q "$BATS_TEST_TMPDIR/wt" 2>/dev/null
+  export CLAUDE_PROJECT_DIR="$B"
+  pem 'OPENSSH PRIVATE KEY' "$BATS_TEST_TMPDIR/wt/id_key"
+  bash_hook "$(GUARD)" 'git -C ../wt add id_key'
+  [ "$(decision)" = deny ]
+}
+
 @test "leaves a repository outside the project to the pre-commit hook" {
   with_repo
   git init -q "$HOME/repo"

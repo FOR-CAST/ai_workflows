@@ -834,6 +834,49 @@ with_terms_project() {
   return 0
 }
 
+@test "a folder laid out as a git directory, holding the policy file, is not the project's repo" {
+  in_git_dir_lookalike "$TERMS"
+  for c in 'git -C .. commit -am x' 'git -C .. commit -m x notes.txt'; do
+    bash_hook "$(GUARD)" "$c"
+    [ "$(decision)" = ask ] || { echo "decided $(decision): $c"; return 1; }
+  done
+  [ ! -e "$BATS_TEST_TMPDIR/ran" ]
+  # git itself, finding bare repos as it does by default, runs the folder's filter
+  git -c safe.bareRepository=all -C "$E" ls-files -m >/dev/null 2>&1
+  [ -e "$BATS_TEST_TMPDIR/ran" ]
+}
+
+@test "a session in a folder of a git-directory lookalike runs none of its filters" {
+  in_git_dir_lookalike "$TERMS"
+  export CLAUDE_PROJECT_DIR="$E/plain"
+  mkdir -p "$CLAUDE_PROJECT_DIR"
+  for c in 'git commit -am x' 'git -C .. commit -m x notes.txt'; do
+    bash_hook "$(GUARD)" "$c"
+    [ "$(decision)" = ask ] || { echo "decided $(decision): $c"; return 1; }
+  done
+  [ ! -e "$BATS_TEST_TMPDIR/ran" ]
+}
+
+@test "a session opened in a git-directory lookalike runs none of its filters" {
+  in_git_dir_lookalike "$TERMS"
+  export CLAUDE_PROJECT_DIR="$E"
+  for c in 'git commit -am x' 'git commit -m x notes.txt'; do
+    bash_hook "$(GUARD)" "$c"
+    [ "$(decision)" = ask ] || { echo "decided $(decision): $c"; return 1; }
+  done
+  [ ! -e "$BATS_TEST_TMPDIR/ran" ]
+}
+
+@test "a policy file in a folder of the project's repo makes that repo the project's" {
+  with_terms_project
+  P="$CLAUDE_PROJECT_DIR"
+  mkdir -p "$P/packages/.claude"
+  mv "$P/.claude/r-project-policy.json" "$P/packages/.claude/"
+  export CLAUDE_PROJECT_DIR="$PKG"
+  bash_hook "$(GUARD)" "git -C \"$P\" commit -m 'ourproject: rerun the fits'"
+  [ "$(decision)" = none ]
+}
+
 @test "the name of a file a commit, gist or release adds is published" {
   with_host_project
   T="$BATS_TEST_TMPDIR"

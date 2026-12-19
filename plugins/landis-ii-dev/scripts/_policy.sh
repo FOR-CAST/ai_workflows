@@ -20,6 +20,19 @@
 # the user's prompt. git before 2.44 ignores this.
 export GIT_NO_LAZY_FETCH=1
 
+# No git call a guard makes takes a folder that is itself a git directory, found by
+# searching up from a folder, for a repository: a clone can write a folder's HEAD,
+# config and index as plain files, and that config could run commands (a clean
+# filter, fsmonitor) before the user's prompt. A repo's .git, and the git directory
+# a worktree's or submodule's .git file names, are still found. Set through
+# GIT_CONFIG_COUNT, which git reads as command-line config, as safe.bareRepository
+# requires; git before 2.38 ignores it.
+_gcc="${GIT_CONFIG_COUNT:-0}"
+case "$_gcc" in '' | *[!0-9]*) _gcc=0 ;; esac
+export "GIT_CONFIG_KEY_$_gcc=safe.bareRepository" "GIT_CONFIG_VALUE_$_gcc=explicit"
+export GIT_CONFIG_COUNT=$((_gcc + 1))
+unset _gcc
+
 # Canonical repo root. Repos here are reachable under more than one path (parts of
 # ~/GitHub are symlinks into other directories), so identifying a repo by the raw
 # cwd string gives different answers depending on which path the session was opened
@@ -29,10 +42,16 @@ repo_root() {
   git_root "${CLAUDE_PROJECT_DIR:-$PWD}"
 }
 
+# git_top <dir>: the top of the repo holding <dir>; fails for a folder inside one
+# that is itself a git directory (safe.bareRepository, above).
+git_top() {
+  git -C "$1" rev-parse --show-toplevel 2>/dev/null
+}
+
 # git_root <dir>: canonical root of the repo holding <dir> (or <dir> itself).
 git_root() {
   local top
-  top="$(git -C "$1" rev-parse --show-toplevel 2>/dev/null)" || top="$1"
+  top="$(git_top "$1")" || top="$1"
   readlink -f "$top" 2>/dev/null || printf '%s' "$top"
 }
 
@@ -182,6 +201,14 @@ policy_file() {
   local top
   top="$(repo_root)"
   policy_for "$top" "$top"
+}
+
+# policy_repo: the top of the repo holding the policy file's folder (git_top): the
+# project's repo, whose working tree the guards may read.
+policy_repo() {
+  local pf
+  pf="$(policy_file)" || return 1
+  git_top "$(dirname "$(dirname "$pf")")"
 }
 
 # owner_of [-L] <path>: the user that owns <path> (with -L, the file it links to).
@@ -422,7 +449,7 @@ landis_repo() {
   git -C "$1" rev-parse --git-dir >/dev/null 2>&1 || return 1
   while IFS= read -r -d '' f; do
     grep -q 'Landis\.' "$1/$f" 2>/dev/null && return 0
-  done < <(git -C "$1" ls-files -z -- ':(icase)*.csproj' 2>/dev/null)
+  done < <(git -c core.fsmonitor=false -C "$1" ls-files -z -- ':(icase)*.csproj' 2>/dev/null)
   return 1
 }
 

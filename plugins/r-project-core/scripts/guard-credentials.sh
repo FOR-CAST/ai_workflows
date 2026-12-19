@@ -22,14 +22,18 @@
 #    service-account key is denied. Always on: no project wants either in git, and a
 #    file name or .gitignore rule does not stop a renamed copy or `git add -f`. A
 #    `git commit <paths>` that bypasses the index is not covered; a pre-commit hook
-#    is (the project-config-layout skill ships one). Only the project's own repository
-#    and its submodules are scanned: an index read runs a repository's core.fsmonitor
-#    command, and `ls-files -m` its clean filters, and this runs before the user sees
-#    the command. Every git call here also turns fsmonitor off. The folder a git
-#    command works in follows cd, pushd and popd before it, and git's -C,
-#    --work-tree and --git-dir; a bash -c script, an eval, a watch, a flock -c, the
-#    system() or shell() of an Rscript -e or python -c, and a $( ) are walked as
-#    commands, an ssh command is not (walk_commands, git_dir_of).
+#    is (the project-config-layout skill ships one). Only the session's repository,
+#    the one that holds the project's policy file (a session opened in a package or
+#    module inside the project reads that file, when you own it), and their
+#    submodules are scanned: an index read runs a repository's core.fsmonitor
+#    command, and `ls-files -m` its clean filters, and this runs before the user
+#    sees the command. A folder that is itself a git directory, which a clone can
+#    write, is not taken for a repository (_policy.sh), and every git call here turns
+#    fsmonitor off. The folder a git command works in follows cd, pushd and popd
+#    before it, and git's -C, --work-tree and --git-dir; a bash -c script, an eval,
+#    a watch, a flock -c, the system() or shell() of an Rscript -e or python -c, and
+#    a $( ) are walked as commands, an ssh command is not (walk_commands,
+#    git_dir_of).
 #
 # A tripwire against accidental exposure, not a boundary: a command that reaches the
 # file without naming it (a variable, a script file, a copy made earlier) passes. For
@@ -57,14 +61,37 @@ MAX=1048576 # keys are small; read at most this much of each file
 has_key() { grep -Eq -e "$KEY_RE" < <(head -c "$MAX" 2>/dev/null); }
 
 # the project's git directory, and the git directory of a repository a call names;
-# rev-parse reads no index, so it runs no fsmonitor
+# rev-parse reads no index, so it runs no fsmonitor. A folder that is itself a git
+# directory counts only when git reports it bare, as a bare repo the session opened
+# in is: it has no working tree, so no filter or fsmonitor of its runs.
 git_dir() {
   local d
-  d="$(git -C "$1" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || return 1
+  d="$(git -C "$1" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || {
+    [ "$(git --git-dir="$1" rev-parse --is-bare-repository 2>/dev/null)" = true ] &&
+      d="$(git --git-dir="$1" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)"
+  } || return 1
   readlink -f "$d" 2>/dev/null || printf '%s' "$d"
 }
 proj_git="$(git_dir "$(repo_root)")" || proj_git=""
 G=(git -c core.fsmonitor=false)
+
+# scanned <git dir>: a repo whose files are checked: the session's, the one that
+# holds the policy file (pol_git from policy_repo, looked up at the first git add or
+# commit; a file above the repo is read only if it is yours), or a submodule of
+# either.
+pol_git="" pol_done=""
+scanned() {
+  local r pd
+  if [ -z "$pol_done" ]; then
+    pol_done=1
+    pd="$(policy_repo)" && pol_git="$(git_dir "$pd")" || pol_git=""
+  fi
+  for r in "$proj_git" "$pol_git"; do
+    [ -n "$r" ] || continue
+    [ "$1" = "$r" ] || module_of "$1" "$r" && return 0
+  done
+  return 1
+}
 
 # git's global options before add or commit, handed to git_dir_of: -C,
 # --work-tree and --git-dir move the folder; the rest are passed over.
@@ -89,8 +116,7 @@ check_command() {
     # the subcommand, after every space before it (git  add, git -C .  add)
     c="${c#"${c%%[! ]*}"}"
     g="$(git_dir "$dir")" || continue
-    [ -n "$proj_git" ] || continue
-    [ "$g" = "$proj_git" ] || module_of "$g" "$proj_git" || continue
+    scanned "$g" || continue
     # git stage is git's other name for git add
     case "$c" in stage*) c="add${c#stage}" ;; esac
 
