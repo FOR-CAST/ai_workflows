@@ -1,7 +1,7 @@
 ---
 name: targets-cluster-runs
 description: "Launching, stopping and sizing a {targets} run on shared machines: tar_make() under systemd-run with callr_function = NULL, the stop order that actually ends a run (the callr child outlives its screen) and tar_unblock_process(), one tar_make() per store, stores on shared network storage, crew and crew.ssh controller sizing, and deployment = \"main\" for targets that write tracked files."
-when_to_use: Launching or stopping tar_make() for a long run; the store lock is still held after a run was killed; configuring crew or crew.ssh controllers, worker caps or crashes_max; a store shared between hosts reports targets outdated on one host only; a worker checkout became dirty after a run.
+when_to_use: Launching or stopping tar_make() for a long run; the store lock is still held after a run was killed; configuring crew or crew.ssh controllers, worker caps, seconds_launch or crashes_max; a node holds far more R processes than its worker cap; a store shared between hosts reports targets outdated on one host only; a worker checkout became dirty after a run.
 paths:
   - "**/_targets.R"
   - "**/_targets*.R"
@@ -131,5 +131,14 @@ blocks the next `git merge --ff-only` node sync.
   it: a runtime resource knob inside a target's command is hashed, and retuning it
   invalidates cached work.
 - Raise `crashes_max` when running many workers; the default trips on a race.
+- Set `seconds_launch` in minutes, not the default 30 seconds, when workers load R
+  and packages from shared network storage. Each time crew rescales, it gives up on
+  a worker that has not connected within `seconds_launch` and launches a
+  replacement, but leaves the late one running, and nothing limits how often this
+  happens. On a slow filesystem the replacements slow it further and cannot connect
+  either, so R processes pile up well past the worker cap. This is crew's own
+  auto-scaling (checked in crew 1.3.3), so `crew_controller_local()` does it too.
+  When a run stalls, compare each node's R processes with its cap, and read
+  `controller$launcher$failed`, crew's count of launches it gave up on.
 - Size per-node worker caps to the heaviest stage that will use the pool, and keep a
   node running another project's long run out of the pool.
